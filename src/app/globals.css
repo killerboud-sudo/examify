@@ -30,8 +30,8 @@ button.primary{background:var(--blue);color:#fff;border-color:var(--blue)}button
 .eq{text-align:center;margin:2px 0}.eq .katex-display{margin:0}.katex{font-size:1.08em}
 .figrow{display:flex;gap:18px;align-items:center}.figrow .txt{flex:1}.figrow .fig{width:46mm;flex:none}
 .foot{display:flex;justify-content:space-between;font-weight:700;color:var(--blue);font-size:15pt;border-top:1.5px solid var(--blue);margin-top:14px;padding-top:6px}
-@page{size:A4;margin:5mm}
-@media print{body{background:#fff}.side,.bar{display:none}.app{display:block}.preview{padding:0;max-height:none;overflow:visible}.page{box-shadow:none;padding:0;width:auto}}
+/* A4 page geometry is defined in the final print-fix block below. */
+/* Print layout is defined in the final print-fix block below. */
 @media(max-width:900px){.app{grid-template-columns:1fr}.side,.preview{max-height:none}}
 
 /* ---- outline + edit panel ---- */
@@ -133,3 +133,145 @@ body.dragging,body.dragging *{cursor:grabbing!important;user-select:none!importa
 .dropind small{position:absolute;top:-30px;inset-inline-start:6px;background:#2563eb;color:#fff;border-radius:4px;padding:0 8px;font:12px system-ui,sans-serif}
 .hint{color:#64748b;font-size:13px}
 @media print{.rz,.dropind{display:none!important}}
+
+
+/* ---- print layout fix: A4-safe, browser-scale independent ---- */
+@page {
+  size: A4 portrait;
+  margin: 5mm;
+}
+
+@media print {
+  html,
+  body {
+    width: auto !important;
+    min-width: 0 !important;
+    margin: 0 !important;
+    padding: 0 !important;
+    background: #fff !important;
+    overflow: visible !important;
+    -webkit-print-color-adjust: exact;
+    print-color-adjust: exact;
+  }
+
+  /* Remove the editor columns and let the printable area define the width. */
+  .side,
+  .bar,
+  .fbar {
+    display: none !important;
+  }
+
+  .app {
+    display: block !important;
+    width: auto !important;
+    min-width: 0 !important;
+    min-height: 0 !important;
+    margin: 0 !important;
+    padding: 0 !important;
+  }
+
+  .preview {
+    display: block !important;
+    width: auto !important;
+    min-width: 0 !important;
+    max-width: none !important;
+    max-height: none !important;
+    margin: 0 !important;
+    padding: 0 !important;
+    overflow: visible !important;
+  }
+
+  .canvas {
+    display: block !important;
+    width: 100% !important;
+    min-width: 0 !important;
+    min-height: 0 !important;
+    margin: 0 !important;
+    padding: 0 !important;
+    overflow: visible !important;
+  }
+
+  /* A4 is 210mm wide. @page margins leave 200mm; keep the complete
+     page box (including its 5mm inner padding) inside that width. */
+  .page {
+    display: block !important;
+    width: 200mm !important;
+    min-width: 0 !important;
+    max-width: 200mm !important;
+    box-sizing: border-box !important;
+    margin: 0 auto !important;
+    padding: 5mm !important;
+    box-shadow: none !important;
+    overflow: visible !important;
+  }
+
+  /* Prevent wide children from forcing the printed page outside A4. */
+  .page img,
+  .page svg,
+  .page canvas,
+  .page video {
+    max-width: 100% !important;
+    height: auto;
+  }
+
+  .page table,
+  .page .tbl {
+    max-width: 100% !important;
+  }
+
+  .page .figrow {
+    max-width: 100%;
+    flex-wrap: wrap;
+  }
+
+  .page .figrow .fig {
+    max-width: 100%;
+  }
+
+  .page .in,
+  .page .frame,
+  .page .nframe {
+    min-width: 0;
+    max-width: 100%;
+  }
+
+  /* Preserve intentional manual page breaks and avoid splitting compact items. */
+  .pagebreak {
+    display: block !important;
+    break-after: page !important;
+    page-break-after: always !important;
+    border: 0 !important;
+    height: 0 !important;
+    margin: 0 !important;
+    padding: 0 !important;
+  }
+
+  .pagebreak::after {
+    display: none !important;
+  }
+
+  .page p,
+  .page .eq,
+  .page .figrow,
+  .page .tbl tr,
+  .page .imgblk {
+    break-inside: avoid;
+    page-break-inside: avoid;
+  }
+
+  .etools,
+  .addrow,
+  .addsec,
+  .pop,
+  .rz,
+  .dropind {
+    display: none !important;
+  }
+
+  .ed,
+  .ed:hover,
+  .ed.on {
+    outline: 0 !important;
+    box-shadow: none !important;
+  }
+}
