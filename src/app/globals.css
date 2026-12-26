@@ -135,7 +135,7 @@ body.dragging,body.dragging *{cursor:grabbing!important;user-select:none!importa
 @media print{.rz,.dropind{display:none!important}}
 
 
-/* ---- v7: Chromium print-preview overflow fix ---- */
+/* ---- v7b: Chromium print-preview overflow & scale fix ---- */
 @page {
   size: A4 portrait;
   margin: 5mm;
@@ -151,11 +151,19 @@ body.dragging,body.dragging *{cursor:grabbing!important;user-select:none!importa
     padding: 0 !important;
     overflow: visible !important;
     background: #fff !important;
+    -webkit-print-color-adjust: exact;
+    print-color-adjust: exact;
   }
 
   .side,
   .bar,
-  .fbar {
+  .fbar,
+  .etools,
+  .addrow,
+  .addsec,
+  .pop,
+  .rz,
+  .dropind {
     display: none !important;
   }
 
@@ -166,8 +174,9 @@ body.dragging,body.dragging *{cursor:grabbing!important;user-select:none!importa
     width: 100% !important;
     min-width: 0 !important;
     max-width: 100% !important;
-    min-height: 0 !important;
     height: auto !important;
+    min-height: 0 !important;
+    max-height: none !important;
     margin: 0 !important;
     padding: 0 !important;
     overflow: visible !important;
@@ -175,8 +184,6 @@ body.dragging,body.dragging *{cursor:grabbing!important;user-select:none!importa
     transform: none !important;
   }
 
-  /* The containing block is already the A4 printable area (200mm wide).
-     Do not give the sheet a second fixed physical width. */
   .page {
     display: block !important;
     position: static !important;
@@ -186,9 +193,9 @@ body.dragging,body.dragging *{cursor:grabbing!important;user-select:none!importa
     max-width: 100% !important;
     height: auto !important;
     margin: 0 !important;
-    padding: 5mm !important;
+    padding: 0 !important; /* @page already has 5mm margin */
     box-sizing: border-box !important;
-    overflow: visible !important;
+    overflow-x: clip !important;
     transform: none !important;
     box-shadow: none !important;
   }
@@ -197,30 +204,32 @@ body.dragging,body.dragging *{cursor:grabbing!important;user-select:none!importa
   .page *::before,
   .page *::after {
     box-sizing: border-box;
+    min-width: 0;
   }
 
-  .page img,
-  .page svg,
-  .page canvas,
-  .page video,
-  .page table {
+  /* Prevent KaTeX formulas, tables, and headers from forcing horizontal overflow */
+  .page .eq,
+  .page .katex-display,
+  .page .katex-display > .katex,
+  .page .tbl,
+  .page .nhead {
     max-width: 100% !important;
+  }
+
+  .page .katex-display {
+    overflow-x: clip !important;
+  }
+
+  .page .katex {
+    font-size: 1em !important;
   }
 
   .page img,
   .page svg,
   .page canvas,
   .page video {
-    height: auto;
-  }
-
-  .page .in,
-  .page .frame,
-  .page .nframe,
-  .page .figrow,
-  .page .tbl {
-    min-width: 0 !important;
     max-width: 100% !important;
+    height: auto !important;
   }
 
   .page .figrow {
@@ -229,7 +238,7 @@ body.dragging,body.dragging *{cursor:grabbing!important;user-select:none!importa
 
   .page .figrow .fig {
     max-width: 100% !important;
-    min-width: 0 !important;
+    flex: 1 1 100% !important;
   }
 
   .page .pagebreak {
@@ -242,13 +251,7 @@ body.dragging,body.dragging *{cursor:grabbing!important;user-select:none!importa
     border: 0 !important;
   }
 
-  .page .pagebreak::after,
-  .etools,
-  .addrow,
-  .addsec,
-  .pop,
-  .rz,
-  .dropind {
+  .page .pagebreak::after {
     display: none !important;
   }
 
