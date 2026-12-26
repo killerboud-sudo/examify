@@ -262,3 +262,68 @@ body.dragging,body.dragging *{cursor:grabbing!important;user-select:none!importa
     box-shadow: none !important;
   }
 }
+/* ==========================================
+   PRINT FIX: A4 layout and scale clipping
+   ========================================== */
+
+@media print {
+    @page {
+        size: A4;
+        margin: 10mm;
+    }
+
+    html,
+    body {
+        width: auto !important;
+        max-width: none !important;
+        height: auto !important;
+        margin: 0 !important;
+        padding: 0 !important;
+        overflow: visible !important;
+        background: white !important;
+    }
+
+    .app,
+    .preview,
+    .canvas {
+        display: block !important;
+        width: auto !important;
+        max-width: none !important;
+        min-width: 0 !important;
+        height: auto !important;
+        min-height: 0 !important;
+        max-height: none !important;
+        margin: 0 !important;
+        padding: 0 !important;
+        overflow: visible !important;
+        position: static !important;
+        transform: none !important;
+    }
+
+    .page {
+        display: block !important;
+        width: 100% !important;
+        max-width: none !important;
+        min-width: 0 !important;
+        height: auto !important;
+        margin: 0 !important;
+        padding: 0 !important;
+        overflow: visible !important;
+        position: static !important;
+        transform: none !important;
+        float: none !important;
+        box-shadow: none !important;
+        box-sizing: border-box !important;
+    }
+
+    .nh,
+    .nh-top {
+        break-inside: avoid;
+        page-break-inside: avoid;
+    }
+
+    .ed {
+        overflow-wrap: anywhere;
+        word-break: normal;
+    }
+}
