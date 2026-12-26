@@ -135,18 +135,17 @@ body.dragging,body.dragging *{cursor:grabbing!important;user-select:none!importa
 @media print{.rz,.dropind{display:none!important}}
 
 
-/* ---- v7b: Chromium print-preview overflow & scale fix ---- */
+/* ---- v8: Print pagination and scaling corrections ---- */
 @page {
   size: A4 portrait;
   margin: 5mm;
 }
-
 @media print {
-  html,
-  body {
-    width: 100% !important;
+  html, body {
+    width: auto !important;
     min-width: 0 !important;
-    max-width: 100% !important;
+    max-width: none !important;
+    height: auto !important;
     margin: 0 !important;
     padding: 0 !important;
     overflow: visible !important;
@@ -154,26 +153,14 @@ body.dragging,body.dragging *{cursor:grabbing!important;user-select:none!importa
     -webkit-print-color-adjust: exact;
     print-color-adjust: exact;
   }
-
-  .side,
-  .bar,
-  .fbar,
-  .etools,
-  .addrow,
-  .addsec,
-  .pop,
-  .rz,
-  .dropind {
+  .side, .bar, .fbar, .etools, .addrow, .addsec, .pop, .rz, .dropind {
     display: none !important;
   }
-
-  .app,
-  .preview,
-  .canvas {
+  .app, .preview, .canvas {
     display: block !important;
-    width: 100% !important;
+    width: auto !important;
     min-width: 0 !important;
-    max-width: 100% !important;
+    max-width: none !important;
     height: auto !important;
     min-height: 0 !important;
     max-height: none !important;
@@ -183,7 +170,6 @@ body.dragging,body.dragging *{cursor:grabbing!important;user-select:none!importa
     position: static !important;
     transform: none !important;
   }
-
   .page {
     display: block !important;
     position: static !important;
@@ -193,54 +179,50 @@ body.dragging,body.dragging *{cursor:grabbing!important;user-select:none!importa
     max-width: 100% !important;
     height: auto !important;
     margin: 0 !important;
-    padding: 0 !important; /* @page already has 5mm margin */
+    padding: 0 !important;
     box-sizing: border-box !important;
-    overflow-x: clip !important;
+    overflow: visible !important;
     transform: none !important;
     box-shadow: none !important;
   }
-
-  .page *,
-  .page *::before,
-  .page *::after {
+  .page *, .page *::before, .page *::after {
     box-sizing: border-box;
     min-width: 0;
   }
-
-  /* Prevent KaTeX formulas, tables, and headers from forcing horizontal overflow */
-  .page .eq,
-  .page .katex-display,
-  .page .katex-display > .katex,
-  .page .tbl,
-  .page .nhead {
+  /* Avoid clipping text at different print scales. */
+  .page p, .page .ed {
+    overflow-wrap: anywhere;
+  }
+  .page p {
+    break-inside: auto !important;
+    page-break-inside: auto !important;
+    orphans: 2;
+    widows: 2;
+  }
+  .page .in {
+    display: block !important;
+    overflow: visible !important;
+  }
+  .page .eq, .page .figrow, .page .imgblk, .page .tbl tr {
+    break-inside: avoid;
+  }
+  .page .eq, .page .katex-display, .page .tbl {
     max-width: 100% !important;
   }
-
+  /* Never silently crop wide formulas; complex equations may need reflow. */
   .page .katex-display {
-    overflow-x: clip !important;
+    overflow: visible !important;
   }
-
-  .page .katex {
-    font-size: 1em !important;
-  }
-
-  .page img,
-  .page svg,
-  .page canvas,
-  .page video {
+  .page img, .page svg, .page canvas, .page video {
     max-width: 100% !important;
     height: auto !important;
   }
-
   .page .figrow {
-    flex-wrap: wrap !important;
+    flex-wrap: wrap;
   }
-
   .page .figrow .fig {
     max-width: 100% !important;
-    flex: 1 1 100% !important;
   }
-
   .page .pagebreak {
     display: block !important;
     break-after: page !important;
@@ -250,80 +232,9 @@ body.dragging,body.dragging *{cursor:grabbing!important;user-select:none!importa
     padding: 0 !important;
     border: 0 !important;
   }
-
-  .page .pagebreak::after {
-    display: none !important;
-  }
-
-  .ed,
-  .ed:hover,
-  .ed.on {
+  .page .pagebreak::after { display: none !important; }
+  .ed, .ed:hover, .ed.on {
     outline: 0 !important;
     box-shadow: none !important;
   }
-}
-/* ==========================================
-   PRINT FIX: A4 layout and scale clipping
-   ========================================== */
-
-@media print {
-    @page {
-        size: A4;
-        margin: 10mm;
-    }
-
-    html,
-    body {
-        width: auto !important;
-        max-width: none !important;
-        height: auto !important;
-        margin: 0 !important;
-        padding: 0 !important;
-        overflow: visible !important;
-        background: white !important;
-    }
-
-    .app,
-    .preview,
-    .canvas {
-        display: block !important;
-        width: auto !important;
-        max-width: none !important;
-        min-width: 0 !important;
-        height: auto !important;
-        min-height: 0 !important;
-        max-height: none !important;
-        margin: 0 !important;
-        padding: 0 !important;
-        overflow: visible !important;
-        position: static !important;
-        transform: none !important;
-    }
-
-    .page {
-        display: block !important;
-        width: 100% !important;
-        max-width: none !important;
-        min-width: 0 !important;
-        height: auto !important;
-        margin: 0 !important;
-        padding: 0 !important;
-        overflow: visible !important;
-        position: static !important;
-        transform: none !important;
-        float: none !important;
-        box-shadow: none !important;
-        box-sizing: border-box !important;
-    }
-
-    .nh,
-    .nh-top {
-        break-inside: avoid;
-        page-break-inside: avoid;
-    }
-
-    .ed {
-        overflow-wrap: anywhere;
-        word-break: normal;
-    }
 }
