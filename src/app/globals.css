@@ -112,3 +112,10 @@ input[type=range]{padding:0}
 .pop label{margin:0}.pmini{background:#f8fafc;border:1px solid var(--line);border-radius:8px;padding:6px 8px;min-height:36px;overflow-x:auto}
 .stbar{display:flex;gap:6px;align-items:center}.stbar select{flex:1}.stbar input[type=number]{width:70px}
 @media print{.etools,.addrow,.addsec,.pop{display:none!important}.ed,.ed:hover{outline:0!important}}
+
+/* ---- v5 ---- */
+.page p{white-space:pre-line}
+.outline h3{margin:14px 0 6px;font-size:15px;color:var(--blue)}
+.checks,.olist{list-style:none;margin:0 0 8px;padding:0;display:grid;gap:4px}.checks li{display:flex;align-items:center;gap:6px;justify-content:space-between}
+.link{border:0;background:transparent;text-align:start;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;padding:0}
+.pop .tedit{max-height:60vh;overflow:auto}

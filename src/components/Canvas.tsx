@@ -5,14 +5,15 @@ import { FIGURES } from '@/lib/figures/registry';
 import { compressImage } from '@/lib/image';
 import { newTable } from '@/lib/table';
 import { ExamPreview, tkey, type AddKind, type Ctx, type Target } from './ExamPreview';
-import { FieldPop, HeaderPop, Popover, SectionPop, TextPop } from './Inline';
+import { FieldPop, FigurePop, HeaderPop, ImagePop, Popover, SectionPop, TextPop } from './Inline';
+import { TableEditor } from './TableEditor';
 import { MathModal, type MathMode } from './MathModal';
 
 type MathState = { kind: 'edit'; si: number; bi: number; fresh: boolean } | { kind: 'insert'; si: number; bi: number; caret: number };
 const swap = <T,>(a: T[], i: number, d: number) => { const j = i + d; if (j < 0 || j >= a.length) return a; const c = [...a]; [c[i], c[j]] = [c[j], c[i]]; return c; };
 
-/** The page itself is the editor: hover = tools, click = small editor next to the element. Tables/images/figures open in the side panel for now. */
-export function Canvas({ exam, setExam, onPanel }: { exam: Exam; setExam: (e: Exam) => void; onPanel: (sectionId: string) => void }) {
+/** The page itself is the editor: hover = tools, click = small editor next to the element. Every element type is edited in place. */
+export function Canvas({ exam, setExam }: { exam: Exam; setExam: (e: Exam) => void }) {
   const [pop, setPop] = useState<{ t: Target; el: HTMLElement } | null>(null);
   const [math, setMath] = useState<MathState | null>(null);
   const pending = useRef<{ si: number; bi: number; fresh: boolean } | null>(null);
@@ -31,7 +32,6 @@ export function Canvas({ exam, setExam, onPanel }: { exam: Exam; setExam: (e: Ex
       const b = getBlock(t.si, t.bi); if (!b) return;
       if (b.type === 'equation') { setPop(null); return setMath({ kind: 'edit', si: t.si, bi: t.bi, fresh: false }); }
       if (b.type === 'pagebreak') return;
-      if (b.type !== 'text') { setPop(null); return onPanel(exam.sections[t.si].id); }
     }
     setPop({ t, el });
   };
@@ -99,13 +99,17 @@ export function Canvas({ exam, setExam, onPanel }: { exam: Exam; setExam: (e: Ex
         putBlock(at.si, at.at, { type: 'image', src: await compressImage(f), width: 35, align: 'left', wrap: true });
       }} />
       {pop && t && (
-        <Popover el={pop.el} onClose={close}>
+        <Popover el={pop.el} onClose={close} wide={blk?.type === 'table'}>
           {t.k === 'block' && blk?.type === 'text' && <TextPop b={blk} onChange={(b) => setBlock(t.si, t.bi, b)} onClose={close} onMath={(caret) => { setMath({ kind: 'insert', si: t.si, bi: t.bi, caret }); close(); }} />}
+          {t.k === 'block' && blk?.type === 'table' && (<><TableEditor b={blk} onChange={(nb) => setBlock(t.si, t.bi, nb)} /><div className="row"><button className="primary" onClick={close}>تم</button></div></>)}
+          {t.k === 'block' && blk?.type === 'image' && <ImagePop b={blk} onChange={(nb) => setBlock(t.si, t.bi, nb)} onClose={close} />}
+          {t.k === 'block' && blk?.type === 'figure' && <FigurePop b={blk} onChange={(nb) => setBlock(t.si, t.bi, nb)} onClose={close} />}
           {t.k === 'section' && exam.sections[t.si] && <SectionPop s={exam.sections[t.si]} onChange={(s) => setSec(t.si, () => s)} onClose={close} />}
           {t.k === 'hitem' && hit && <HeaderPop it={hit} onClose={close}
             onChange={(i) => setExam({ ...exam, header: exam.header.map((x) => (x.id === i.id ? i : x)) })}
-            onDelete={() => { setExam({ ...exam, header: exam.header.filter((x) => x.id !== hit.id) }); close(); }} />}
+            onDelete={() => { setExam({ ...exam, header: hit.key === 'custom' ? exam.header.filter((x) => x.id !== hit.id) : exam.header.map((x) => (x.id === hit.id ? { ...x, visible: false } : x)) }); close(); }} />}
           {t.k === 'field' && <FieldPop value={exam[t.f]} style={exam.styles[t.f]} onClose={close}
+            onDelete={() => { setExam({ ...exam, hidden: [...exam.hidden, t.f] }); close(); }}
             onValue={(v) => setExam({ ...exam, [t.f]: v })} onStyle={(s) => setExam({ ...exam, styles: { ...exam.styles, [t.f]: s } })} />}
         </Popover>)}
       <MathModal open={!!math} initial={math?.kind === 'edit' && mb?.type === 'equation' ? mb.latex : ''} allowModeToggle={math?.kind === 'insert'} onSubmit={submitMath} onClose={closeMath} />

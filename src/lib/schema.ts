@@ -61,15 +61,15 @@ export const ExamAI = z.object({
 });
 
 export type Section = { id: string; title: string; points: number; breakAfter: boolean; style?: Style; blocks: Block[] };
-export type Exam = Omit<z.infer<typeof ExamAI>, 'sections' | 'header'> & { header: HeaderItem[]; styles: Record<string, Style>; templateId: string; fontFamily: string; fontSize: number; sections: Section[] };
+export type Exam = Omit<z.infer<typeof ExamAI>, 'sections' | 'header'> & { header: HeaderItem[]; hidden: string[]; styles: Record<string, Style>; templateId: string; fontFamily: string; fontSize: number; sections: Section[] };
 
 export const DEFAULT_TEMPLATE = 'navy';
 export const toExam = (ai: z.infer<typeof ExamAI>, templateId = DEFAULT_TEMPLATE): Exam => ({
-  ...ai, header: headerItems(ai.header), styles: {}, templateId, fontFamily: 'amiri', fontSize: 15,
+  ...ai, header: headerItems(ai.header), styles: {}, hidden: [], templateId, fontFamily: 'amiri', fontSize: 15,
   sections: ai.sections.map((s) => ({ ...s, id: crypto.randomUUID(), breakAfter: false })),
 });
 export const emptyExam = (): Exam => ({
   templateId: DEFAULT_TEMPLATE, fontFamily: 'amiri', fontSize: 15,
-  header: headerItems(), styles: {},
+  header: headerItems(), hidden: [], styles: {},
   title: 'الفرض المحروس الأول', subtitle: '', sections: [], footerRight: '', footerLeft: 'بالتوفيق',
 });

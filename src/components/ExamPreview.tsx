@@ -83,6 +83,7 @@ function Blocks({ blocks, si, off, navy, ctx }: { blocks: Block[]; si: number; o
 
 const ICON = { school: IconSchool, directorate: IconMap, duration: IconClock, calculator: IconCalc, level: IconCap, day: IconCal } as const;
 function Header({ exam, ctx }: { exam: Exam; ctx?: Ctx }) {
+  const shown = (f: FieldKey) => !exam.hidden.includes(f);
   const pick = (keys: string[]) => exam.header.filter((i) => i.visible && keys.includes(i.key));
   const item = (it: HeaderItem) => {
     const Ic = it.key === 'custom' ? null : ICON[it.key];
@@ -96,13 +97,13 @@ function Header({ exam, ctx }: { exam: Exam; ctx?: Ctx }) {
   if (exam.templateId === 'classic') {
     return (<>
       <div className="top"><div>{pick(['directorate', 'school', 'level']).map(item)}</div><div>{pick(['duration', 'day', 'calculator', 'custom']).map(item)}</div></div>
-      {field('title', 'title')}{(exam.subtitle || ctx) && field('subtitle', 'sub')}
+      {shown('title') && field('title', 'title')}{shown('subtitle') && (exam.subtitle || ctx) && field('subtitle', 'sub')}
     </>);
   }
   return (
     <header className="nh">
       <div className="nh-top"><span>{pick(['school']).map(item)}</span><span>{pick(['directorate']).map(item)}</span></div>
-      {field('title', 'nh-title', 'h1')}{(exam.subtitle || ctx) && field('subtitle', 'sub')}
+      {shown('title') && field('title', 'nh-title', 'h1')}{shown('subtitle') && (exam.subtitle || ctx) && field('subtitle', 'sub')}
       <div className="nh-info"><div>{pick(['duration', 'calculator']).map(item)}</div><div>{pick(['level', 'day', 'custom']).map(item)}</div></div>
     </header>
   );
@@ -128,9 +129,9 @@ export function ExamPreview({ exam, ctx }: { exam: Exam; ctx?: Ctx }) {
       <Header exam={exam} ctx={ctx} />
       {exam.sections.map((s, si) => (<div key={s.id}><Frame s={s} si={si} navy={navy} ctx={ctx} />{s.breakAfter && <div className="pagebreak" aria-hidden="true" />}</div>))}
       {ctx && <button className="addsec primary" onClick={ctx.addSection}>+ إضافة تمرين</button>}
-      {(exam.footerRight || exam.footerLeft || ctx) && <div className="foot">
-        <Ed ctx={ctx} tgt={{ k: 'field', f: 'footerRight' }} label="تذييل" inline><span style={sty(exam.styles.footerRight)}>{exam.footerRight || (ctx ? '…' : '')}</span></Ed>
-        <Ed ctx={ctx} tgt={{ k: 'field', f: 'footerLeft' }} label="تذييل" inline><span style={sty(exam.styles.footerLeft)}>{exam.footerLeft || (ctx ? '…' : '')}</span></Ed></div>}
+      {(['footerRight', 'footerLeft'] as FieldKey[]).some((f) => !exam.hidden.includes(f)) && (exam.footerRight || exam.footerLeft || ctx) && <div className="foot">
+        {(['footerRight', 'footerLeft'] as FieldKey[]).map((f) => (exam.hidden.includes(f) ? <span key={f} /> :
+          <Ed key={f} ctx={ctx} tgt={{ k: 'field', f }} label="تذييل" inline><span style={sty(exam.styles[f])}>{exam[f] || (ctx ? '…' : '')}</span></Ed>))}</div>}
     </div>
   );
 }

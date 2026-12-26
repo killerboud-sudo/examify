@@ -5,13 +5,13 @@ import { FONTS } from '@/lib/fonts';
 import { RichText } from './Tex';
 
 /** Small window anchored to the clicked element; follows it on scroll, closes on Esc / outside click. */
-export function Popover({ el, onClose, children }: { el: HTMLElement; onClose: () => void; children: ReactNode }) {
+export function Popover({ el, onClose, wide, children }: { el: HTMLElement; onClose: () => void; wide?: boolean; children: ReactNode }) {
   const [pos, setPos] = useState({ top: 0, left: 0 });
   const ref = useRef<HTMLDivElement>(null);
   useLayoutEffect(() => {
     const place = () => {
       if (!el.isConnected) return onClose();
-      const r = el.getBoundingClientRect(), h = ref.current?.offsetHeight ?? 300, w = 340;
+      const r = el.getBoundingClientRect(), h = ref.current?.offsetHeight ?? 300, w = wide ? 480 : 340;
       let top = r.bottom + 8; if (top + h > innerHeight) top = Math.max(8, r.top - h - 8);
       setPos({ top, left: Math.min(Math.max(8, r.left + r.width / 2 - w / 2), innerWidth - w - 8) });
     };
@@ -24,7 +24,7 @@ export function Popover({ el, onClose, children }: { el: HTMLElement; onClose: (
     document.addEventListener('mousedown', down); document.addEventListener('keydown', key);
     return () => { document.removeEventListener('mousedown', down); document.removeEventListener('keydown', key); };
   }, [el, onClose]);
-  return <div ref={ref} className="pop" style={pos} role="dialog">{children}</div>;
+  return <div ref={ref} className="pop" style={{ ...pos, width: wide ? 480 : 340 }} role="dialog">{children}</div>;
 }
 
 export function StyleBar({ style, onChange, hideBold }: { style?: Style; onChange: (s: Style) => void; hideBold?: boolean }) {
@@ -42,13 +42,19 @@ export function StyleBar({ style, onChange, hideBold }: { style?: Style; onChang
 type TextBlock = Extract<Block, { type: 'text' }>;
 export function TextPop({ b, onChange, onMath, onClose }: { b: TextBlock; onChange: (b: TextBlock) => void; onMath: (caret: number) => void; onClose: () => void }) {
   const ta = useRef<HTMLTextAreaElement>(null);
+  const insert = (str: string) => {
+    const el = ta.current; const s = el?.selectionStart ?? b.text.length, e = el?.selectionEnd ?? s;
+    onChange({ ...b, text: b.text.slice(0, s) + str + b.text.slice(e) });
+    requestAnimationFrame(() => { el?.focus(); el?.setSelectionRange(s + str.length, s + str.length); });
+  };
   return (<>
     <textarea ref={ta} autoFocus rows={3} dir="auto" value={b.text} onChange={(e) => onChange({ ...b, text: e.target.value })} />
-    <div className="pmini">{b.text ? <RichText text={b.text} /> : <span className="ph">معاينة…</span>}</div>
     <div className="row">
-      <label className="chk"><input type="checkbox" checked={b.bold} onChange={(e) => onChange({ ...b, bold: e.target.checked })} /> غليظ</label>
+      <button onClick={() => insert('$\\quad$')}>␣ مساحة</button>
       <button onClick={() => onMath(ta.current?.selectionStart ?? b.text.length)}>∑ إدراج معادلة</button>
     </div>
+    <div className="pmini">{b.text ? <RichText text={b.text} /> : <span className="ph">معاينة…</span>}</div>
+    <label className="chk"><input type="checkbox" checked={b.bold} onChange={(e) => onChange({ ...b, bold: e.target.checked })} /> غليظ</label>
     <StyleBar hideBold style={b.style} onChange={(style) => onChange({ ...b, style })} />
     <div className="row"><button className="primary" onClick={onClose}>تم</button></div>
   </>);
@@ -69,15 +75,36 @@ export function HeaderPop({ it, onChange, onDelete, onClose }: { it: HeaderItem;
     <label>العنوان<input autoFocus value={it.label} onChange={(e) => onChange({ ...it, label: e.target.value })} /></label>
     {it.key !== 'calculator' && <label>القيمة<input value={it.value} onChange={(e) => onChange({ ...it, value: e.target.value })} /></label>}
     <StyleBar style={it.style} onChange={(style) => onChange({ ...it, style })} />
-    <div className="row"><button onClick={() => { onChange({ ...it, visible: false }); onClose(); }}>إخفاء</button>
-      <button className="danger" onClick={onDelete}>حذف</button><button className="primary" onClick={onClose}>تم</button></div>
+    <div className="row"><button className="danger" onClick={onDelete}>حذف</button><button className="primary" onClick={onClose}>تم</button></div>
   </>);
 }
 
-export function FieldPop({ value, style, onValue, onStyle, onClose }: { value: string; style?: Style; onValue: (v: string) => void; onStyle: (s: Style) => void; onClose: () => void }) {
+export function FieldPop({ value, style, onValue, onStyle, onDelete, onClose }: { value: string; style?: Style; onValue: (v: string) => void; onStyle: (s: Style) => void; onDelete: () => void; onClose: () => void }) {
   return (<>
     <textarea autoFocus rows={2} dir="auto" value={value} onChange={(e) => onValue(e.target.value)} />
     <StyleBar style={style} onChange={onStyle} />
+    <div className="row"><button className="danger" onClick={onDelete}>حذف</button><button className="primary" onClick={onClose}>تم</button></div>
+  </>);
+}
+
+type ImageBlock = Extract<Block, { type: 'image' }>;
+export function ImagePop({ b, onChange, onClose }: { b: ImageBlock; onChange: (b: ImageBlock) => void; onClose: () => void }) {
+  return (<>
+    <label>العرض ({b.width}%)<input type="range" min={10} max={100} value={b.width} onChange={(e) => onChange({ ...b, width: Number(e.target.value) })} /></label>
+    <div className="row">
+      <select value={b.align} onChange={(e) => onChange({ ...b, align: e.target.value as ImageBlock['align'] })}>
+        <option value="left">يسار التمرين</option><option value="center">وسط</option><option value="right">يمين التمرين</option></select>
+      <label className="chk"><input type="checkbox" checked={b.wrap} onChange={(e) => onChange({ ...b, wrap: e.target.checked })} /> التفاف النص</label>
+    </div>
+    <div className="row"><button className="primary" onClick={onClose}>تم</button></div>
+  </>);
+}
+
+type FigureBlock = Extract<Block, { type: 'figure' }>;
+const FIG_FIELDS: [keyof FigureBlock & string, string][] = [['vertexTop', 'الرأس العلوي'], ['vertexRight', 'رأس الزاوية القائمة'], ['vertexBase', 'رأس القاعدة'], ['heightLabel', 'طول الارتفاع'], ['baseLabel', 'طول القاعدة']];
+export function FigurePop({ b, onChange, onClose }: { b: FigureBlock; onChange: (b: FigureBlock) => void; onClose: () => void }) {
+  return (<>
+    <div className="grid2">{FIG_FIELDS.map(([k, l]) => <label key={k}>{l}<input dir="ltr" value={String(b[k as keyof FigureBlock])} onChange={(e) => onChange({ ...b, [k]: e.target.value })} /></label>)}</div>
     <div className="row"><button className="primary" onClick={onClose}>تم</button></div>
   </>);
 }
