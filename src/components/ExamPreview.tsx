@@ -27,13 +27,13 @@ function Ed({ ctx, tgt, label, tools, inline, className = '', style, onDown, chi
   ctx?: Ctx; tgt: Target; label: string; tools?: ReactNode; inline?: boolean; className?: string; style?: CSSProperties; onDown?: (e: PointerEvent<HTMLElement>) => void; children: ReactNode;
 }) {
   const tag = inline ? 'span' : 'div';
-  if (!ctx) return createElement(tag, { className, style }, children);
+  if (!ctx) return createElement(tag, { Name, style }, children);
   const key = tkey(tgt);
   return createElement(tag, {
-    className: `ed ${inline ? 'ed-i' : ''} ${ctx.sel === key ? 'on' : ''} ${className}`, style, 'data-tgt': key,
+    Name: `ed ${inline ? 'ed-i' : ''} ${ctx.sel === key ? 'on' : ''} ${Name}`, style, 'data-tgt': key,
     onPointerDown: onDown,
     onClick: (e: MouseEvent<HTMLElement>) => { e.stopPropagation(); ctx.open(tgt, e.currentTarget); },
-  }, createElement(tag, { className: 'etools', onClick: (e: MouseEvent) => e.stopPropagation() }, createElement('b', { className: 'etag' }, label), tools), children);
+  }, createElement(tag, { Name: 'etools', onClick: (e: MouseEvent) => e.stopPropagation() }, createElement('b', { Name: 'etag' }, label), tools), children);
 }
 
 const BlockTools = ({ ctx, si, bi }: { ctx: Ctx; si: number; bi: number }) => (<>
@@ -130,7 +130,7 @@ function Frame({ s, si, navy, ctx }: { s: Section; si: number; navy: boolean; ct
 export function ExamPreview({ exam, ctx }: { exam: Exam; ctx?: Ctx }) {
   const navy = exam.templateId !== 'classic';
   return (
-    <div className={`page tpl-${navy ? 'navy' : 'classic'}`} id="exam-preview" style={{ fontFamily: fontStack(exam.fontFamily), fontSize: `${exam.fontSize}pt` }}>
+    <div   className={`page tpl-${navy ? 'navy' : 'classic'}`}   dir="rtl" id="exam-preview" style={{ fontFamily: fontStack(exam.fontFamily), fontSize: `${exam.fontSize}pt` }}>
       <Header exam={exam} ctx={ctx} />
       {exam.sections.map((s, si) => (<div key={s.id}><Frame s={s} si={si} navy={navy} ctx={ctx} />{s.breakAfter && <div className="pagebreak" aria-hidden="true" />}</div>))}
       {ctx && <button className="addsec primary" onClick={ctx.addSection}>+ إضافة تمرين</button>}
