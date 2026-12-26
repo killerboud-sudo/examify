@@ -91,11 +91,11 @@ type ImageBlock = Extract<Block, { type: 'image' }>;
 export function ImagePop({ b, onChange, onClose }: { b: ImageBlock; onChange: (b: ImageBlock) => void; onClose: () => void }) {
   return (<>
     <label>العرض ({b.width}%)<input type="range" min={10} max={100} value={b.width} onChange={(e) => onChange({ ...b, width: Number(e.target.value) })} /></label>
-    <div className="row">
-      <select value={b.align} onChange={(e) => onChange({ ...b, align: e.target.value as ImageBlock['align'] })}>
-        <option value="left">يسار التمرين</option><option value="center">وسط</option><option value="right">يمين التمرين</option></select>
-      <label className="chk"><input type="checkbox" checked={b.wrap} onChange={(e) => onChange({ ...b, wrap: e.target.checked })} /> التفاف النص</label>
-    </div>
+    <label>النص<select value={b.wrap ? 'wrap' : 'push'} onChange={(e) => onChange({ ...b, wrap: e.target.value === 'wrap' })}>
+      <option value="wrap">يلتف حول الصورة</option><option value="push">ينزل تحت الصورة</option></select></label>
+    <label>الموضع<select value={b.align} onChange={(e) => onChange({ ...b, align: e.target.value as ImageBlock['align'] })}>
+      <option value="left">يسار</option><option value="center">وسط</option><option value="right">يمين</option></select></label>
+    <small className="hint">اسحب الصورة داخل الصفحة لتغيير مكانها، واسحب المقبض الأزرق لتغيير حجمها.</small>
     <div className="row"><button className="primary" onClick={onClose}>تم</button></div>
   </>);
 }

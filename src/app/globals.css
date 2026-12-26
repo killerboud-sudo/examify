@@ -119,3 +119,17 @@ input[type=range]{padding:0}
 .checks,.olist{list-style:none;margin:0 0 8px;padding:0;display:grid;gap:4px}.checks li{display:flex;align-items:center;gap:6px;justify-content:space-between}
 .link{border:0;background:transparent;text-align:start;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;padding:0}
 .pop .tedit{max-height:60vh;overflow:auto}
+
+/* ---- v6: images in front, drag & drop, persistent selection ---- */
+.canvas{min-height:calc(100vh - 90px)}
+.imgblk{position:relative;z-index:4;touch-action:none}.ed.imgblk{cursor:grab}
+.imgblk img{pointer-events:none;-webkit-user-drag:none;user-select:none}
+body.dragging,body.dragging *{cursor:grabbing!important;user-select:none!important}
+.rz{position:absolute;bottom:-6px;width:13px;height:13px;background:#2563eb;border:2px solid #fff;border-radius:3px;display:none;z-index:6;touch-action:none}
+.rz.r{right:-7px;cursor:nwse-resize}.rz.l{left:-7px;cursor:nesw-resize}
+.ed.on>.rz,.ed:hover>.rz{display:block}
+.dropind{position:fixed;z-index:80;pointer-events:none;height:0;border-top:3px solid #2563eb;display:none}
+.dropind .seg{position:absolute;top:-10px;width:33.33%;height:18px;background:rgba(37,99,235,.35);border-radius:4px}
+.dropind small{position:absolute;top:-30px;inset-inline-start:6px;background:#2563eb;color:#fff;border-radius:4px;padding:0 8px;font:12px system-ui,sans-serif}
+.hint{color:#64748b;font-size:13px}
+@media print{.rz,.dropind{display:none!important}}

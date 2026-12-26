@@ -1,4 +1,4 @@
-import type { CSSProperties, MouseEvent, ReactNode } from 'react';
+import type { CSSProperties, MouseEvent, PointerEvent, ReactNode } from 'react';
 import { createElement } from 'react';
 import type { Exam, Block, Section, HeaderItem } from '@/lib/schema';
 import { FIGURES } from '@/lib/figures/registry';
@@ -18,17 +18,20 @@ export type Ctx = {
   section: (si: number, op: 'up' | 'down' | 'dup' | 'del') => void;
   add: (si: number, at: number, kind: AddKind) => void;
   addSection: () => void;
+  drag: (e: PointerEvent<HTMLElement>, si: number, bi: number) => void;
+  resize: (e: PointerEvent<HTMLElement>, si: number, bi: number) => void;
 };
 export const tkey = (t: Target) => t.k === 'block' ? `b-${t.si}-${t.bi}` : t.k === 'section' ? `s-${t.si}` : t.k === 'hitem' ? `h-${t.id}` : `f-${t.f}`;
 
-function Ed({ ctx, tgt, label, tools, inline, className = '', style, children }: {
-  ctx?: Ctx; tgt: Target; label: string; tools?: ReactNode; inline?: boolean; className?: string; style?: CSSProperties; children: ReactNode;
+function Ed({ ctx, tgt, label, tools, inline, className = '', style, onDown, children }: {
+  ctx?: Ctx; tgt: Target; label: string; tools?: ReactNode; inline?: boolean; className?: string; style?: CSSProperties; onDown?: (e: PointerEvent<HTMLElement>) => void; children: ReactNode;
 }) {
   const tag = inline ? 'span' : 'div';
   if (!ctx) return createElement(tag, { className, style }, children);
   const key = tkey(tgt);
   return createElement(tag, {
     className: `ed ${inline ? 'ed-i' : ''} ${ctx.sel === key ? 'on' : ''} ${className}`, style, 'data-tgt': key,
+    onPointerDown: onDown,
     onClick: (e: MouseEvent<HTMLElement>) => { e.stopPropagation(); ctx.open(tgt, e.currentTarget); },
   }, createElement(tag, { className: 'etools', onClick: (e: MouseEvent) => e.stopPropagation() }, createElement('b', { className: 'etag' }, label), tools), children);
 }
@@ -75,7 +78,9 @@ function Blocks({ blocks, si, off, navy, ctx }: { blocks: Block[]; si: number; o
           <tbody>{b.rows.map((row, ri) => <tr key={ri}>{row.map((c, ci) => { const T = c.header ? 'th' : 'td'; return <T key={ci} colSpan={c.colspan} rowSpan={c.rowspan}><RichText text={c.text} /></T>; })}</tr>)}</tbody>
         </table></Ed>);
     else if (b.type === 'image' && b.src) out.push(
-      <Ed key={bi} ctx={ctx} tgt={tgt} label="صورة" tools={tools} className={`imgblk ${b.align} ${b.wrap ? 'wrap' : ''}`} style={{ width: `${b.width}%` }}><img src={b.src} alt="" /></Ed>);
+      <Ed key={bi} ctx={ctx} tgt={tgt} label="صورة" tools={tools} className={`imgblk ${b.align} ${b.wrap ? 'wrap' : ''}`} style={{ width: `${b.width}%` }} onDown={(e) => ctx?.drag(e, si, bi)}>
+        <img src={b.src} alt="" draggable={false} />
+        {ctx && <span className={`rz ${b.align === 'right' ? 'l' : 'r'}`} onPointerDown={(e) => { e.stopPropagation(); ctx.resize(e, si, bi); }} />}</Ed>);
   }
   if (ctx && !stopped) out.push(<AddRow key="end" ctx={ctx} si={si} at={off + blocks.length} />);
   return <>{out}</>;
@@ -115,10 +120,10 @@ function Frame({ s, si, navy, ctx }: { s: Section; si: number; navy: boolean; ct
   return navy ? (
     <section className="nframe">
       <div className="nhead"><span className="ln" /><i>◆</i><h2>{title}</h2><i>◆</i><span className="ln" />{pts && <b className="pts">{pts}</b>}</div>
-      <div className="in"><Blocks blocks={s.blocks} si={si} off={0} navy ctx={ctx} /></div>
+      <div className="in" data-si={si}><Blocks blocks={s.blocks} si={si} off={0} navy ctx={ctx} /></div>
     </section>
   ) : (
-    <section className="frame"><h2>{title}{pts && ` - ${pts}`}</h2><div className="in"><Blocks blocks={s.blocks} si={si} off={0} navy={false} ctx={ctx} /></div></section>
+    <section className="frame"><h2>{title}{pts && ` - ${pts}`}</h2><div className="in" data-si={si}><Blocks blocks={s.blocks} si={si} off={0} navy={false} ctx={ctx} /></div></section>
   );
 }
 
