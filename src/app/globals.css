@@ -30,8 +30,8 @@ button.primary{background:var(--blue);color:#fff;border-color:var(--blue)}button
 .eq{text-align:center;margin:2px 0}.eq .katex-display{margin:0}.katex{font-size:1.08em}
 .figrow{display:flex;gap:18px;align-items:center}.figrow .txt{flex:1}.figrow .fig{width:46mm;flex:none}
 .foot{display:flex;justify-content:space-between;font-weight:700;color:var(--blue);font-size:15pt;border-top:1.5px solid var(--blue);margin-top:14px;padding-top:6px}
-/* A4 page geometry is defined in the final print-fix block below. */
-/* Print layout is defined in the final print-fix block below. */
+@page{size:A4;margin:5mm}
+@media print{body{background:#fff}.side,.bar{display:none}.app{display:block}.preview{padding:0;max-height:none;overflow:visible}.page{box-shadow:none;padding:0;width:auto}}
 @media(max-width:900px){.app{grid-template-columns:1fr}.side,.preview{max-height:none}}
 
 /* ---- outline + edit panel ---- */
@@ -135,7 +135,7 @@ body.dragging,body.dragging *{cursor:grabbing!important;user-select:none!importa
 @media print{.rz,.dropind{display:none!important}}
 
 
-/* ---- print layout fix: A4-safe, browser-scale independent ---- */
+/* ---- v7: Chromium print-preview overflow fix ---- */
 @page {
   size: A4 portrait;
   margin: 5mm;
@@ -144,121 +144,105 @@ body.dragging,body.dragging *{cursor:grabbing!important;user-select:none!importa
 @media print {
   html,
   body {
-    width: auto !important;
+    width: 100% !important;
     min-width: 0 !important;
+    max-width: 100% !important;
     margin: 0 !important;
     padding: 0 !important;
-    background: #fff !important;
     overflow: visible !important;
-    -webkit-print-color-adjust: exact;
-    print-color-adjust: exact;
+    background: #fff !important;
   }
 
-  /* Remove the editor columns and let the printable area define the width. */
   .side,
   .bar,
   .fbar {
     display: none !important;
   }
 
-  .app {
-    display: block !important;
-    width: auto !important;
-    min-width: 0 !important;
-    min-height: 0 !important;
-    margin: 0 !important;
-    padding: 0 !important;
-  }
-
-  .preview {
-    display: block !important;
-    width: auto !important;
-    min-width: 0 !important;
-    max-width: none !important;
-    max-height: none !important;
-    margin: 0 !important;
-    padding: 0 !important;
-    overflow: visible !important;
-  }
-
+  .app,
+  .preview,
   .canvas {
     display: block !important;
     width: 100% !important;
     min-width: 0 !important;
+    max-width: 100% !important;
     min-height: 0 !important;
+    height: auto !important;
     margin: 0 !important;
     padding: 0 !important;
     overflow: visible !important;
+    position: static !important;
+    transform: none !important;
   }
 
-  /* A4 is 210mm wide. @page margins leave 200mm; keep the complete
-     page box (including its 5mm inner padding) inside that width. */
+  /* The containing block is already the A4 printable area (200mm wide).
+     Do not give the sheet a second fixed physical width. */
   .page {
     display: block !important;
-    width: 200mm !important;
+    position: static !important;
+    float: none !important;
+    width: 100% !important;
     min-width: 0 !important;
-    max-width: 200mm !important;
-    box-sizing: border-box !important;
-    margin: 0 auto !important;
+    max-width: 100% !important;
+    height: auto !important;
+    margin: 0 !important;
     padding: 5mm !important;
-    box-shadow: none !important;
+    box-sizing: border-box !important;
     overflow: visible !important;
+    transform: none !important;
+    box-shadow: none !important;
   }
 
-  /* Prevent wide children from forcing the printed page outside A4. */
+  .page *,
+  .page *::before,
+  .page *::after {
+    box-sizing: border-box;
+  }
+
+  .page img,
+  .page svg,
+  .page canvas,
+  .page video,
+  .page table {
+    max-width: 100% !important;
+  }
+
   .page img,
   .page svg,
   .page canvas,
   .page video {
-    max-width: 100% !important;
     height: auto;
-  }
-
-  .page table,
-  .page .tbl {
-    max-width: 100% !important;
-  }
-
-  .page .figrow {
-    max-width: 100%;
-    flex-wrap: wrap;
-  }
-
-  .page .figrow .fig {
-    max-width: 100%;
   }
 
   .page .in,
   .page .frame,
-  .page .nframe {
-    min-width: 0;
-    max-width: 100%;
+  .page .nframe,
+  .page .figrow,
+  .page .tbl {
+    min-width: 0 !important;
+    max-width: 100% !important;
   }
 
-  /* Preserve intentional manual page breaks and avoid splitting compact items. */
-  .pagebreak {
+  .page .figrow {
+    flex-wrap: wrap !important;
+  }
+
+  .page .figrow .fig {
+    max-width: 100% !important;
+    min-width: 0 !important;
+  }
+
+  .page .pagebreak {
     display: block !important;
     break-after: page !important;
     page-break-after: always !important;
-    border: 0 !important;
     height: 0 !important;
     margin: 0 !important;
     padding: 0 !important;
+    border: 0 !important;
   }
 
-  .pagebreak::after {
-    display: none !important;
-  }
-
-  .page p,
-  .page .eq,
-  .page .figrow,
-  .page .tbl tr,
-  .page .imgblk {
-    break-inside: avoid;
-    page-break-inside: avoid;
-  }
-
+  .page .pagebreak::after,
   .etools,
   .addrow,
   .addsec,
