@@ -31,7 +31,13 @@ button.primary{background:var(--blue);color:#fff;border-color:var(--blue)}button
 .figrow{display:flex;gap:18px;align-items:center}.figrow .txt{flex:1}.figrow .fig{width:46mm;flex:none}
 .foot{display:flex;justify-content:space-between;font-weight:700;color:var(--blue);font-size:15pt;border-top:1.5px solid var(--blue);margin-top:14px;padding-top:6px}
 @page{size:A4;margin:5mm}
-@media print{body{background:#fff}.side,.bar{display:none}.app{display:block}.preview{padding:0;max-height:none;overflow:visible}.page{box-shadow:none;padding:0;width:auto}}
+@media print{body{background:#fff}.side,.bar{display:none}.app{display:block}.preview{padding:0;max-height:none;overflow:visible}.page{box-shadow:none;padding:0;width:auto}  .print-sheet {
+    width: 100%;
+    max-width: 190mm; /* A4 width minus margins */
+    margin: 0 auto;
+    transform: scale(0.9);
+    transform-origin: top center;
+  }}
 @media(max-width:900px){.app{grid-template-columns:1fr}.side,.preview{max-height:none}}
 
 /* ---- outline + edit panel ---- */
@@ -133,135 +139,3 @@ body.dragging,body.dragging *{cursor:grabbing!important;user-select:none!importa
 .dropind small{position:absolute;top:-30px;inset-inline-start:6px;background:#2563eb;color:#fff;border-radius:4px;padding:0 8px;font:12px system-ui,sans-serif}
 .hint{color:#64748b;font-size:13px}
 @media print{.rz,.dropind{display:none!important}}
-
-
-/* ---- v8: Print pagination and scaling corrections ---- */
-@page {
-  size: A4 portrait;
-  margin: 5mm;
-}
-@media print {
-  html, body {
-    width: auto !important;
-    min-width: 0 !important;
-    max-width: none !important;
-    height: auto !important;
-    margin: 0 !important;
-    padding: 0 !important;
-    overflow: visible !important;
-    background: #fff !important;
-    -webkit-print-color-adjust: exact;
-    print-color-adjust: exact;
-  }
-  .side, .bar, .fbar, .etools, .addrow, .addsec, .pop, .rz, .dropind {
-    display: none !important;
-  }
-  .app, .preview, .canvas {
-    display: block !important;
-    width: auto !important;
-    min-width: 0 !important;
-    max-width: none !important;
-    height: auto !important;
-    min-height: 0 !important;
-    max-height: none !important;
-    margin: 0 !important;
-    padding: 0 !important;
-    overflow: visible !important;
-    position: static !important;
-    transform: none !important;
-  }
-  .page {
-    display: block !important;
-    position: static !important;
-    float: none !important;
-    width: 100% !important;
-    min-width: 0 !important;
-    max-width: 100% !important;
-    height: auto !important;
-    margin: 0 !important;
-    padding: 0 !important;
-    box-sizing: border-box !important;
-    overflow: visible !important;
-    transform: none !important;
-    box-shadow: none !important;
-  }
-  .page *, .page *::before, .page *::after {
-    box-sizing: border-box;
-    min-width: 0;
-  }
-  /* Avoid clipping text at different print scales. */
-  .page p, .page .ed {
-    overflow-wrap: anywhere;
-  }
-  .page p {
-    break-inside: auto !important;
-    page-break-inside: auto !important;
-    orphans: 2;
-    widows: 2;
-  }
-  .page .in {
-    display: block !important;
-    overflow: visible !important;
-  }
-  .page .eq, .page .figrow, .page .imgblk, .page .tbl tr {
-    break-inside: avoid;
-  }
-  .page .eq, .page .katex-display, .page .tbl {
-    max-width: 100% !important;
-  }
-  /* Never silently crop wide formulas; complex equations may need reflow. */
-  .page .katex-display {
-    overflow: visible !important;
-  }
-  .page img, .page svg, .page canvas, .page video {
-    max-width: 100% !important;
-    height: auto !important;
-  }
-  .page .figrow {
-    flex-wrap: wrap;
-  }
-  .page .figrow .fig {
-    max-width: 100% !important;
-  }
-  .page .pagebreak {
-    display: block !important;
-    break-after: page !important;
-    page-break-after: always !important;
-    height: 0 !important;
-    margin: 0 !important;
-    padding: 0 !important;
-    border: 0 !important;
-  }
-  .page .pagebreak::after { display: none !important; }
-  .ed, .ed:hover, .ed.on {
-    outline: 0 !important;
-    box-shadow: none !important;
-  }
-}
-
-/* ---- v9: RTL print header containment ---- */
-@media print {
-  .page {
-    direction: rtl;
-    width: 100% !important;
-    max-width: 100% !important;
-    margin: 0 !important;
-    padding: 0 !important;
-    overflow: visible !important;
-  }
-  .page .nh-top,
-  .page .nh-info {
-    display: flex;
-    flex-wrap: wrap;
-    justify-content: space-between;
-    width: 100%;
-    max-width: 100%;
-    box-sizing: border-box;
-  }
-  .page .nh-top > span,
-  .page .nh-info > div {
-    min-width: 0;
-    max-width: 100%;
-    overflow-wrap: anywhere;
-  }
-}
