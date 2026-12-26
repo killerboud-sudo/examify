@@ -1,78 +1,136 @@
-import type { Exam, Block, Section } from '@/lib/schema';
+import type { CSSProperties, MouseEvent, ReactNode } from 'react';
+import { createElement } from 'react';
+import type { Exam, Block, Section, HeaderItem } from '@/lib/schema';
 import { FIGURES } from '@/lib/figures/registry';
 import { fontStack } from '@/lib/fonts';
+import { sty } from '@/lib/style';
 import { Equation, RichText } from './Tex';
 import { IconCal, IconCalc, IconCap, IconClock, IconMap, IconSchool } from './Icons';
 
-function Blocks({ blocks, navy }: { blocks: Block[]; navy: boolean }) {
-  const out: React.ReactNode[] = [];
+export type FieldKey = 'title' | 'subtitle' | 'footerRight' | 'footerLeft';
+export type Target = { k: 'block'; si: number; bi: number } | { k: 'section'; si: number } | { k: 'hitem'; id: string } | { k: 'field'; f: FieldKey };
+export type AddKind = 'text' | 'equation' | 'table' | 'image' | 'figure' | 'pagebreak';
+/** Interactive layer. When absent, the preview is a plain page (print / export). */
+export type Ctx = {
+  sel: string | null;
+  open: (t: Target, el: HTMLElement) => void;
+  block: (si: number, bi: number, op: 'up' | 'down' | 'dup' | 'del' | 'brk') => void;
+  section: (si: number, op: 'up' | 'down' | 'dup' | 'del') => void;
+  add: (si: number, at: number, kind: AddKind) => void;
+  addSection: () => void;
+};
+export const tkey = (t: Target) => t.k === 'block' ? `b-${t.si}-${t.bi}` : t.k === 'section' ? `s-${t.si}` : t.k === 'hitem' ? `h-${t.id}` : `f-${t.f}`;
+
+function Ed({ ctx, tgt, label, tools, inline, className = '', style, children }: {
+  ctx?: Ctx; tgt: Target; label: string; tools?: ReactNode; inline?: boolean; className?: string; style?: CSSProperties; children: ReactNode;
+}) {
+  const tag = inline ? 'span' : 'div';
+  if (!ctx) return createElement(tag, { className, style }, children);
+  const key = tkey(tgt);
+  return createElement(tag, {
+    className: `ed ${inline ? 'ed-i' : ''} ${ctx.sel === key ? 'on' : ''} ${className}`, style, 'data-tgt': key,
+    onClick: (e: MouseEvent<HTMLElement>) => { e.stopPropagation(); ctx.open(tgt, e.currentTarget); },
+  }, createElement(tag, { className: 'etools', onClick: (e: MouseEvent) => e.stopPropagation() }, createElement('b', { className: 'etag' }, label), tools), children);
+}
+
+const BlockTools = ({ ctx, si, bi }: { ctx: Ctx; si: number; bi: number }) => (<>
+  <button title="أعلى" onClick={() => ctx.block(si, bi, 'up')}>↑</button><button title="أسفل" onClick={() => ctx.block(si, bi, 'down')}>↓</button>
+  <button title="تكرار" onClick={() => ctx.block(si, bi, 'dup')}>⧉</button><button title="فاصل صفحة بعده" onClick={() => ctx.block(si, bi, 'brk')}>⤓</button>
+  <button title="حذف" onClick={() => ctx.block(si, bi, 'del')}>×</button></>);
+const SecTools = ({ ctx, si }: { ctx: Ctx; si: number }) => (<>
+  <button title="أعلى" onClick={() => ctx.section(si, 'up')}>↑</button><button title="أسفل" onClick={() => ctx.section(si, 'down')}>↓</button>
+  <button title="تكرار" onClick={() => ctx.section(si, 'dup')}>⧉</button><button title="حذف" onClick={() => ctx.section(si, 'del')}>×</button></>);
+
+const KINDS: [AddKind, string][] = [['text', 'نص'], ['equation', 'معادلة'], ['table', 'جدول'], ['image', 'صورة'], ['figure', 'شكل هندسي'], ['pagebreak', 'فاصل صفحة']];
+function AddRow({ ctx, si, at }: { ctx: Ctx; si: number; at: number }) {
+  return (
+    <div className="addrow"><details className="addmenu"><summary aria-label="إضافة عنصر">+</summary>
+      <div>{KINDS.map(([k, l]) => <button key={k} onClick={(e) => { (e.currentTarget.closest('details') as HTMLDetailsElement).open = false; ctx.add(si, at, k); }}>{l}</button>)}</div>
+    </details></div>);
+}
+
+function Blocks({ blocks, si, off, navy, ctx }: { blocks: Block[]; si: number; off: number; navy: boolean; ctx?: Ctx }) {
+  const out: ReactNode[] = []; let stopped = false;
   for (let i = 0; i < blocks.length; i++) {
-    const b = blocks[i];
+    const b = blocks[i], bi = off + i; const tgt: Target = { k: 'block', si, bi };
+    const tools = ctx && <BlockTools ctx={ctx} si={si} bi={bi} />;
+    if (ctx) out.push(<AddRow key={`a${bi}`} ctx={ctx} si={si} at={bi} />);
     if (b.type === 'figure') {
-      out.push(<div className="figrow" key={i}><div className="txt"><Blocks blocks={blocks.slice(i + 1)} navy={navy} /></div><div className="fig">{FIGURES[b.template].render(b)}</div></div>);
-      break; // the rest of the exercise sits beside the figure
+      out.push(<div className="figrow" key={bi}>
+        <div className="txt"><Blocks blocks={blocks.slice(i + 1)} si={si} off={bi + 1} navy={navy} ctx={ctx} /></div>
+        <Ed ctx={ctx} tgt={tgt} label="شكل" tools={tools} className="fig">{FIGURES[b.template].render(b)}</Ed></div>);
+      stopped = true; break; // the rest of the exercise sits beside the figure
     }
     if (b.type === 'text') {
       const m = navy ? /^\s*(\d+)\s*[)\-.]\s*([\s\S]*)$/.exec(b.text) : null; // "1) ..." -> circled number
-      out.push(m
-        ? <p key={i} className={`qi ${b.bold ? 'q' : ''}`}><span className="num">{m[1]}</span><span><RichText text={m[2]} /></span></p>
-        : <p key={i} className={b.bold ? 'q' : ''}><RichText text={b.text} /></p>);
-    } else if (b.type === 'equation') out.push(<Equation key={i} latex={b.latex} />);
-    else if (b.type === 'pagebreak') out.push(<div className="pagebreak" key={i} aria-hidden="true" />);
+      out.push(<Ed key={bi} ctx={ctx} tgt={tgt} label="نص" tools={tools}>
+        {m ? <p className={`qi ${b.bold ? 'q' : ''}`} style={sty(b.style)}><span className="num">{m[1]}</span><span><RichText text={m[2]} /></span></p>
+          : <p className={b.bold ? 'q' : ''} style={sty(b.style)}>{b.text ? <RichText text={b.text} /> : <span className="ph">نص جديد…</span>}</p>}</Ed>);
+    } else if (b.type === 'equation') out.push(<Ed key={bi} ctx={ctx} tgt={tgt} label="معادلة" tools={tools}><Equation latex={b.latex} /></Ed>);
+    else if (b.type === 'pagebreak') out.push(<Ed key={bi} ctx={ctx} tgt={tgt} label="فاصل صفحة" tools={tools}><div className="pagebreak" aria-hidden="true" /></Ed>);
     else if (b.type === 'table') out.push(
-      <table key={i} className={`tbl ${b.bordered ? 'bd' : ''}`} style={b.widths.length ? { tableLayout: 'fixed', width: '100%' } : undefined}>
-        {b.widths.length > 0 && <colgroup>{b.widths.map((w, k) => <col key={k} style={{ width: `${w}%` }} />)}</colgroup>}
-        <tbody>{b.rows.map((row, ri) => <tr key={ri}>{row.map((c, ci) => { const T = c.header ? 'th' : 'td'; return <T key={ci} colSpan={c.colspan} rowSpan={c.rowspan}><RichText text={c.text} /></T>; })}</tr>)}</tbody>
-      </table>);
-    else if (b.type === 'image' && b.src) out.push(<div className={`imgblk ${b.align} ${b.wrap ? 'wrap' : ''}`} key={i} style={{ width: `${b.width}%` }}><img src={b.src} alt="" /></div>);
+      <Ed key={bi} ctx={ctx} tgt={tgt} label="جدول" tools={tools}>
+        <table className={`tbl ${b.bordered ? 'bd' : ''}`} style={b.widths.length ? { tableLayout: 'fixed', width: '100%' } : undefined}>
+          {b.widths.length > 0 && <colgroup>{b.widths.map((w, k) => <col key={k} style={{ width: `${w}%` }} />)}</colgroup>}
+          <tbody>{b.rows.map((row, ri) => <tr key={ri}>{row.map((c, ci) => { const T = c.header ? 'th' : 'td'; return <T key={ci} colSpan={c.colspan} rowSpan={c.rowspan}><RichText text={c.text} /></T>; })}</tr>)}</tbody>
+        </table></Ed>);
+    else if (b.type === 'image' && b.src) out.push(
+      <Ed key={bi} ctx={ctx} tgt={tgt} label="صورة" tools={tools} className={`imgblk ${b.align} ${b.wrap ? 'wrap' : ''}`} style={{ width: `${b.width}%` }}><img src={b.src} alt="" /></Ed>);
   }
+  if (ctx && !stopped) out.push(<AddRow key="end" ctx={ctx} si={si} at={off + blocks.length} />);
   return <>{out}</>;
 }
 
-function Header({ exam }: { exam: Exam }) {
-  const h = exam.header;
+const ICON = { school: IconSchool, directorate: IconMap, duration: IconClock, calculator: IconCalc, level: IconCap, day: IconCal } as const;
+function Header({ exam, ctx }: { exam: Exam; ctx?: Ctx }) {
+  const pick = (keys: string[]) => exam.header.filter((i) => i.visible && keys.includes(i.key));
+  const item = (it: HeaderItem) => {
+    const Ic = it.key === 'custom' ? null : ICON[it.key];
+    return (<Ed key={it.id} ctx={ctx} tgt={{ k: 'hitem', id: it.id }} label="ترويسة" inline className="hrow">
+      <span className="hi" style={sty(it.style)}>{Ic && <Ic />}{it.key === 'calculator' ? it.label : `${it.label}: ${it.value}`}</span></Ed>);
+  };
+  const field = (f: FieldKey, cls: string, tag: 'h1' | 'div' = 'div') => {
+    const el = createElement(tag, { className: cls, style: sty(exam.styles[f]) }, exam[f] || (ctx ? '…' : ''));
+    return <Ed ctx={ctx} tgt={{ k: 'field', f }} label={f === 'title' ? 'العنوان' : 'نص'}>{el}</Ed>;
+  };
   if (exam.templateId === 'classic') {
     return (<>
-      <div className="top">
-        <div><div>مديرية التربية لولاية: {h.directorate}</div><div>متوسطة: {h.school}</div><div>المستوى: {h.level}</div></div>
-        <div><div>المدة: {h.duration}</div><div>يوم: {h.day}</div>{h.calculatorAllowed && <div>يُسمح استخدام الحاسبة</div>}</div>
-      </div>
-      <div className="title">{exam.title}</div>
-      {exam.subtitle && <div className="sub">{exam.subtitle}</div>}
+      <div className="top"><div>{pick(['directorate', 'school', 'level']).map(item)}</div><div>{pick(['duration', 'day', 'calculator', 'custom']).map(item)}</div></div>
+      {field('title', 'title')}{(exam.subtitle || ctx) && field('subtitle', 'sub')}
     </>);
   }
   return (
     <header className="nh">
-      <div className="nh-top"><span><IconSchool /> متوسطة: {h.school}</span><span><IconMap /> مديرية التربية لولاية: {h.directorate}</span></div>
-      <h1 className="nh-title">{exam.title}</h1>
-      {exam.subtitle && <div className="sub">{exam.subtitle}</div>}
-      <div className="nh-info">
-        <div><div><IconClock /> المدة: {h.duration}</div>{h.calculatorAllowed && <div><IconCalc /> يُسمح استخدام الحاسبة</div>}</div>
-        <div><div><IconCap /> المستوى: {h.level}</div><div><IconCal /> يوم: {h.day}</div></div>
-      </div>
+      <div className="nh-top"><span>{pick(['school']).map(item)}</span><span>{pick(['directorate']).map(item)}</span></div>
+      {field('title', 'nh-title', 'h1')}{(exam.subtitle || ctx) && field('subtitle', 'sub')}
+      <div className="nh-info"><div>{pick(['duration', 'calculator']).map(item)}</div><div>{pick(['level', 'day', 'custom']).map(item)}</div></div>
     </header>
   );
 }
 
-function Frame({ s, navy }: { s: Section; navy: boolean }) {
+function Frame({ s, si, navy, ctx }: { s: Section; si: number; navy: boolean; ctx?: Ctx }) {
   const pts = s.points > 0 ? `${s.points} نقاط` : '';
+  const title = <Ed ctx={ctx} tgt={{ k: 'section', si }} label="تمرين" inline tools={ctx && <SecTools ctx={ctx} si={si} />}><span className="stitle" style={sty(s.style)}>{s.title || 'تمرين'}</span></Ed>;
   return navy ? (
     <section className="nframe">
-      <div className="nhead"><span className="ln" /><i>◆</i><h2>{s.title}</h2><i>◆</i><span className="ln" />{pts && <b className="pts">{pts}</b>}</div>
-      <div className="in"><Blocks blocks={s.blocks} navy /></div>
+      <div className="nhead"><span className="ln" /><i>◆</i><h2>{title}</h2><i>◆</i><span className="ln" />{pts && <b className="pts">{pts}</b>}</div>
+      <div className="in"><Blocks blocks={s.blocks} si={si} off={0} navy ctx={ctx} /></div>
     </section>
   ) : (
-    <section className="frame"><h2>{s.title}{pts && ` - ${pts}`}</h2><div className="in"><Blocks blocks={s.blocks} navy={false} /></div></section>
+    <section className="frame"><h2>{title}{pts && ` - ${pts}`}</h2><div className="in"><Blocks blocks={s.blocks} si={si} off={0} navy={false} ctx={ctx} /></div></section>
   );
 }
 
-export function ExamPreview({ exam }: { exam: Exam }) {
+export function ExamPreview({ exam, ctx }: { exam: Exam; ctx?: Ctx }) {
   const navy = exam.templateId !== 'classic';
   return (
     <div className={`page tpl-${navy ? 'navy' : 'classic'}`} id="exam-preview" style={{ fontFamily: fontStack(exam.fontFamily), fontSize: `${exam.fontSize}pt` }}>
-      <Header exam={exam} />
-      {exam.sections.map((s) => (<div key={s.id}><Frame s={s} navy={navy} />{s.breakAfter && <div className="pagebreak" aria-hidden="true" />}</div>))}
-      {(exam.footerRight || exam.footerLeft) && <div className="foot"><span>{exam.footerRight}</span><span>{exam.footerLeft}</span></div>}
+      <Header exam={exam} ctx={ctx} />
+      {exam.sections.map((s, si) => (<div key={s.id}><Frame s={s} si={si} navy={navy} ctx={ctx} />{s.breakAfter && <div className="pagebreak" aria-hidden="true" />}</div>))}
+      {ctx && <button className="addsec primary" onClick={ctx.addSection}>+ إضافة تمرين</button>}
+      {(exam.footerRight || exam.footerLeft || ctx) && <div className="foot">
+        <Ed ctx={ctx} tgt={{ k: 'field', f: 'footerRight' }} label="تذييل" inline><span style={sty(exam.styles.footerRight)}>{exam.footerRight || (ctx ? '…' : '')}</span></Ed>
+        <Ed ctx={ctx} tgt={{ k: 'field', f: 'footerLeft' }} label="تذييل" inline><span style={sty(exam.styles.footerLeft)}>{exam.footerLeft || (ctx ? '…' : '')}</span></Ed></div>}
     </div>
   );
 }

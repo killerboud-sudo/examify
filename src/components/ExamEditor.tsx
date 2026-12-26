@@ -41,17 +41,22 @@ export function ExamEditor({ exam, onChange, sel, setSel }: Props) {
 const Back = ({ back, title }: { back: () => void; title: string }) => <div className="ehead"><button onClick={back}>→ رجوع</button><h2>{title}</h2></div>;
 
 function HeaderForm({ exam, onChange, back }: { exam: Exam; onChange: (e: Exam) => void; back: () => void }) {
-  const h = exam.header;
-  const set = (k: keyof Exam['header'], v: string | boolean) => onChange({ ...exam, header: { ...h, [k]: v } });
-  const F = (k: 'school' | 'directorate' | 'level' | 'duration' | 'day', label: string) => <label key={k}>{label}<input value={h[k]} onChange={(e) => set(k, e.target.value)} /></label>;
+  const set = (id: string, patch: Partial<Exam['header'][number]>) => onChange({ ...exam, header: exam.header.map((i) => (i.id === id ? { ...i, ...patch } : i)) });
   return (
     <div className="editor">
       <Back back={back} title="الترويسة والعنوان" />
       <label>العنوان<input value={exam.title} onChange={(e) => onChange({ ...exam, title: e.target.value })} /></label>
       <label>العنوان الفرعي<input value={exam.subtitle} onChange={(e) => onChange({ ...exam, subtitle: e.target.value })} /></label>
-      {F('school', 'المتوسطة')}{F('directorate', 'مديرية التربية لولاية')}
-      {F('level', 'المستوى')}{F('duration', 'المدة')}{F('day', 'اليوم')}
-      <label className="chk"><input type="checkbox" checked={h.calculatorAllowed} onChange={(e) => set('calculatorAllowed', e.target.checked)} /> يُسمح استخدام الحاسبة</label>
+      {exam.header.map((i) => (
+        <div className="blk" key={i.id}>
+          <div className="row">
+            <label className="chk grow"><input type="checkbox" checked={i.visible} onChange={(e) => set(i.id, { visible: e.target.checked })} /> ظاهر</label>
+            <button className="danger" aria-label="حذف" onClick={() => onChange({ ...exam, header: exam.header.filter((x) => x.id !== i.id) })}>×</button>
+          </div>
+          <input aria-label="العنوان" value={i.label} onChange={(e) => set(i.id, { label: e.target.value })} />
+          {i.key !== 'calculator' && <input aria-label="القيمة" value={i.value} onChange={(e) => set(i.id, { value: e.target.value })} />}
+        </div>))}
+      <button onClick={() => onChange({ ...exam, header: [...exam.header, { id: crypto.randomUUID(), key: 'custom', label: 'عنصر', value: '', visible: true }] })}>+ عنصر مخصص</button>
       <label>التذييل (يمين)<input value={exam.footerRight} onChange={(e) => onChange({ ...exam, footerRight: e.target.value })} /></label>
       <label>التذييل (يسار)<input value={exam.footerLeft} onChange={(e) => onChange({ ...exam, footerLeft: e.target.value })} /></label>
     </div>

@@ -2,7 +2,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { emptyExam, type Exam } from '@/lib/schema';
 import { ExamEditor, type Selection } from '@/components/ExamEditor';
-import { ExamPreview } from '@/components/ExamPreview';
+import { Canvas } from '@/components/Canvas';
 import { FONTS } from '@/lib/fonts';
 
 const LABELS: Record<string, string> = { claude: 'Claude', gemini: 'Gemini', openai: 'ChatGPT' };
@@ -63,7 +63,7 @@ export default function Home() {
           <button aria-label="تكبير الخط" onClick={() => setExam({ ...exam, fontSize: Math.min(24, exam.fontSize + 1) })}>A+</button>
           <button className="primary" style={{ marginInlineStart: 'auto' }} onClick={() => window.print()}>طباعة / حفظ PDF</button>
         </div>
-        <ExamPreview exam={exam} />
+        <Canvas exam={exam} setExam={setExam} onPanel={(id) => setSel({ section: id })} />
       </section>
     </main>
   );

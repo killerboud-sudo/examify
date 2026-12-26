@@ -30,7 +30,19 @@ export const AIBlock = z.discriminatedUnion('type', [TextBlock, EquationBlock, F
 export const ImageBlock = z.object({ type: z.literal('image'), src: z.string(), width: z.number(), align: z.enum(['left', 'center', 'right']), wrap: z.boolean() });
 export const PageBreakBlock = z.object({ type: z.literal('pagebreak') });
 
-export type Block = z.infer<typeof AIBlock> | z.infer<typeof ImageBlock> | z.infer<typeof PageBreakBlock>;
+/** Optional per-element typography; unset = inherit the page font. */
+export type Style = { font?: string; size?: number; bold?: boolean };
+export type Block = (z.infer<typeof AIBlock> | z.infer<typeof ImageBlock> | z.infer<typeof PageBreakBlock>) & { style?: Style };
+
+export type HeaderKey = 'school' | 'directorate' | 'level' | 'duration' | 'day' | 'calculator' | 'custom';
+export type HeaderItem = { id: string; key: HeaderKey; label: string; value: string; visible: boolean; style?: Style };
+const HEADER_DEFAULTS: [Exclude<HeaderKey, 'custom' | 'calculator'>, string][] = [
+  ['school', 'متوسطة'], ['directorate', 'مديرية التربية لولاية'], ['level', 'المستوى'], ['duration', 'المدة'], ['day', 'يوم'],
+];
+export const headerItems = (h?: z.infer<typeof ExamAI>['header']): HeaderItem[] => [
+  ...HEADER_DEFAULTS.map(([key, label]) => ({ id: key, key, label, value: h?.[key] ?? '', visible: true })),
+  { id: 'calculator', key: 'calculator' as const, label: 'يُسمح استخدام الحاسبة', value: '', visible: !!h?.calculatorAllowed },
+];
 
 export const ExamAI = z.object({
   header: z.object({
@@ -48,16 +60,16 @@ export const ExamAI = z.object({
   footerRight: z.string(), footerLeft: z.string(),
 });
 
-export type Section = { id: string; title: string; points: number; breakAfter: boolean; blocks: Block[] };
-export type Exam = Omit<z.infer<typeof ExamAI>, 'sections'> & { templateId: string; fontFamily: string; fontSize: number; sections: Section[] };
+export type Section = { id: string; title: string; points: number; breakAfter: boolean; style?: Style; blocks: Block[] };
+export type Exam = Omit<z.infer<typeof ExamAI>, 'sections' | 'header'> & { header: HeaderItem[]; styles: Record<string, Style>; templateId: string; fontFamily: string; fontSize: number; sections: Section[] };
 
 export const DEFAULT_TEMPLATE = 'navy';
 export const toExam = (ai: z.infer<typeof ExamAI>, templateId = DEFAULT_TEMPLATE): Exam => ({
-  ...ai, templateId, fontFamily: 'amiri', fontSize: 15,
+  ...ai, header: headerItems(ai.header), styles: {}, templateId, fontFamily: 'amiri', fontSize: 15,
   sections: ai.sections.map((s) => ({ ...s, id: crypto.randomUUID(), breakAfter: false })),
 });
 export const emptyExam = (): Exam => ({
   templateId: DEFAULT_TEMPLATE, fontFamily: 'amiri', fontSize: 15,
-  header: { school: '', directorate: '', level: '', duration: '', day: '', calculatorAllowed: false },
+  header: headerItems(), styles: {},
   title: 'الفرض المحروس الأول', subtitle: '', sections: [], footerRight: '', footerLeft: 'بالتوفيق',
 });
