@@ -238,3 +238,30 @@ body.dragging,body.dragging *{cursor:grabbing!important;user-select:none!importa
     box-shadow: none !important;
   }
 }
+
+/* ---- v9: RTL print header containment ---- */
+@media print {
+  .page {
+    direction: rtl;
+    width: 100% !important;
+    max-width: 100% !important;
+    margin: 0 !important;
+    padding: 0 !important;
+    overflow: visible !important;
+  }
+  .page .nh-top,
+  .page .nh-info {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    width: 100%;
+    max-width: 100%;
+    box-sizing: border-box;
+  }
+  .page .nh-top > span,
+  .page .nh-info > div {
+    min-width: 0;
+    max-width: 100%;
+    overflow-wrap: anywhere;
+  }
+}
