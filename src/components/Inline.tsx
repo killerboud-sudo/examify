@@ -24,7 +24,7 @@ export function Popover({ el, onClose, wide, children }: { el: HTMLElement; onCl
     document.addEventListener('mousedown', down); document.addEventListener('keydown', key);
     return () => { document.removeEventListener('mousedown', down); document.removeEventListener('keydown', key); };
   }, [el, onClose]);
-  return <div ref={ref} className="pop" style={{ ...pos, width: wide ? 480 : 340 }} role="dialog">{children}</div>;
+  return <div ref={ref} className="pop" style={{ ...pos, width: wide ? 480 : 340 }} role="dialog" onClick={(e) => e.stopPropagation()}>{children}</div>;
 }
 
 export function StyleBar({ style, onChange, hideBold }: { style?: Style; onChange: (s: Style) => void; hideBold?: boolean }) {

@@ -163,7 +163,7 @@ export function Canvas({ exam, setExam }: { exam: Exam; setExam: (e: Exam) => vo
   return (
     <div ref={root} className="canvas" onClick={() => { setSelKey(null); setPop(null); }}>
       <ExamPreview exam={exam} ctx={ctx} />
-      <input ref={fileRef} type="file" accept="image/*" hidden onChange={async (e) => {
+      <input ref={fileRef} type="file" accept="image/*" hidden onClick={(e) => e.stopPropagation()} onChange={async (e) => {
         const f = e.target.files?.[0]; e.target.value = ''; const at = imgAt.current; if (!f || !at) return;
         putBlock(at.si, at.at, { type: 'image', src: await compressImage(f), width: 35, align: 'left', wrap: true });
       }} />
@@ -181,7 +181,7 @@ export function Canvas({ exam, setExam }: { exam: Exam; setExam: (e: Exam) => vo
             onDelete={() => { setExam({ ...exam, hidden: [...exam.hidden, t.f] }); close(); }}
             onValue={(v) => setExam({ ...exam, [t.f]: v })} onStyle={(s) => setExam({ ...exam, styles: { ...exam.styles, [t.f]: s } })} />}
         </Popover>)}
-      <MathModal open={!!math} initial={math?.kind === 'edit' && mb?.type === 'equation' ? mb.latex : ''} allowModeToggle={math?.kind === 'insert'} onSubmit={submitMath} onClose={closeMath} />
+      <div onClick={(e) => e.stopPropagation()}><MathModal open={!!math} initial={math?.kind === 'edit' && mb?.type === 'equation' ? mb.latex : ''} allowModeToggle={math?.kind === 'insert'} onSubmit={submitMath} onClose={closeMath} /></div>
     </div>
   );
 }
