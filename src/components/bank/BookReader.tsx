@@ -1,0 +1,99 @@
+'use client';
+import Link from 'next/link';
+import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
+import { deleteExam, loadExam, type ExamRow } from '@/lib/exams';
+import type { Exam } from '@/lib/schema';
+import { ExamPreview } from '../ExamPreview';
+import { bookLook } from './util';
+
+const PW = 794, PH = 1123; // an A4 page in CSS px
+const hv = (e: Exam, k: string) => e.header.find((i) => i.key === k)?.value.trim() ?? '';
+
+/** One A4 slice of the exam (page k), scaled to the face size. */
+function Face({ exam, k, s }: { exam: Exam; k: number; s: number }) {
+  return <div className="pf"><div className="pclip" style={{ transform: `scale(${s})` }}><div style={{ transform: `translateY(${-k * PH}px)` }}><ExamPreview exam={exam} /></div></div></div>;
+}
+
+/** Opens as a closed book (cover) and turns leaf by leaf, Arabic style: cover hinged on the right, pages turn left -> right. */
+export function BookReader({ row, onClose, onDeleted }: { row: ExamRow; onClose: () => void; onDeleted: () => void }) {
+  const [exam, setExam] = useState<Exam | null>(null);
+  const [error, setError] = useState('');
+  const [pages, setPages] = useState(1);
+  const [f, setF] = useState(0);                       // number of leaves already turned
+  const [pw, setPw] = useState(380);
+  const measure = useRef<HTMLDivElement>(null);
+  const color = bookLook(row.id).color;
+
+  useEffect(() => { loadExam(row.id).then((x) => setExam(x.exam)).catch((e) => setError(e instanceof Error ? e.message : 'تعذّر فتح الاختبار')); }, [row.id]);
+  useEffect(() => {
+    const size = () => setPw(Math.max(160, Math.min(420, (innerWidth - 60) / 2, (innerHeight - 190) / 1.4142)));
+    size(); addEventListener('resize', size); return () => removeEventListener('resize', size);
+  }, []);
+  useLayoutEffect(() => {
+    const el = measure.current; if (!el || !exam) return;
+    const calc = () => setPages(Math.max(1, Math.ceil(el.scrollHeight / PH - 0.02)));
+    calc(); const ro = new ResizeObserver(calc); ro.observe(el); return () => ro.disconnect();
+  }, [exam]);
+
+  const leaves = 1 + Math.ceil(pages / 2);             // leaf 0 = cover, leaf j>=1 = pages 2j-2 (front) and 2j-1 (back)
+  const next = () => setF((v) => Math.min(leaves, v + 1)), prev = () => setF((v) => Math.max(0, v - 1));
+  useEffect(() => {
+    const key = (e: KeyboardEvent) => { if (e.key === 'Escape') onClose(); if (e.key === 'ArrowLeft') next(); if (e.key === 'ArrowRight') prev(); };
+    addEventListener('keydown', key); return () => removeEventListener('keydown', key);
+  }); // eslint-disable-line react-hooks/exhaustive-deps
+
+  const s = pw / PW;
+  const shift = f === 0 ? pw / 2 : f === leaves ? -pw / 2 : 0;   // keep a closed / finished book centered
+  const label = useMemo(() => {
+    if (f === 0) return 'الغلاف';
+    if (f === 1) return `صفحة 1 من ${pages}`;
+    const a = 2 * f - 2, b = 2 * f - 1;                           // 1-based numbers of the visible pair
+    return b > pages ? `صفحة ${a} من ${pages}` : `الصفحتان ${a}–${b} من ${pages}`;
+  }, [f, pages]);
+
+  return (
+    <div className="reader" role="dialog" aria-modal="true" aria-label={row.name} style={{ ['--pw' as string]: `${pw}px`, ['--c' as string]: color }}>
+      <div className="r-top">
+        <h2>{row.name}</h2>
+        <Link href={`/?id=${row.id}`} className="go">فتح في المحرر</Link>
+        <button className="del" onClick={async () => { if (confirm(`حذف «${row.name}» نهائيًا؟`)) { try { await deleteExam(row.id); onDeleted(); } catch (e) { setError(e instanceof Error ? e.message : 'تعذّر الحذف'); } } }}>حذف</button>
+        <button onClick={onClose}>إغلاق ✕</button>
+      </div>
+      {error && <p className="err">{error}</p>}
+      {!exam && !error && <p className="lib-note">جارٍ فتح الكتاب…</p>}
+      {exam && (<>
+        <div className="r-measure" ref={measure}><ExamPreview exam={exam} /></div>
+        <div className="r-stage">
+          <div className="r-shift" style={{ transform: `translateX(${shift}px)` }}>
+            <div className="r-book">
+              <div className="r-mirror">
+                {Array.from({ length: leaves }, (_, j) => {
+                  const fl = j < f;
+                  const front = j === 0
+                    ? <div className="cover"><h3>{exam.title || row.name}</h3><div className="rule" /><small>{hv(exam, 'level') || row.level}</small><small>{hv(exam, 'year') || row.school_year}</small></div>
+                    : <Face exam={exam} k={2 * j - 2} s={s} />;
+                  const back = j === 0
+                    ? <div className="inside"><h4>{row.name}</h4><p><b>المستوى:</b> {hv(exam, 'level') || '—'}</p><p><b>العام الدراسي:</b> {hv(exam, 'year') || '—'}</p><p><b>عدد الصفحات:</b> {pages}</p><p><b>آخر تعديل:</b> {new Date(row.updated_at).toLocaleDateString('ar-DZ')}</p><p>اضغط على الصفحة أو الأسهم لتقليبها.</p></div>
+                    : 2 * j - 1 < pages ? <Face exam={exam} k={2 * j - 1} s={s} /> : <div className="inside" />;
+                  return (
+                    <div key={j} className={`leaf ${fl ? 'fl' : ''}`} style={{ zIndex: fl ? j : leaves - j }}>
+                      <div className="lf front">{front}<i className="sh" /></div>
+                      <div className="lf back">{back}<i className="sh" /></div>
+                    </div>);
+                })}
+              </div>
+              <div className="r-shadow" />
+              <button className="r-zone next" aria-label="الصفحة التالية" onClick={next} disabled={f >= leaves} />
+              <button className="r-zone prev" aria-label="الصفحة السابقة" onClick={prev} disabled={f <= 0} />
+            </div>
+          </div>
+        </div>
+        <div className="r-bar">
+          <button aria-label="التالي" onClick={next} disabled={f >= leaves}>‹</button>
+          <span>{label}</span>
+          <button aria-label="السابق" onClick={prev} disabled={f <= 0}>›</button>
+        </div>
+      </>)}
+    </div>
+  );
+}

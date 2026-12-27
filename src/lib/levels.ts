@@ -31,3 +31,12 @@ export function groupExams(rows: ExamRow[]): Group[] {
       .map(([year, rs]) => ({ year, rows: rs.sort((a, b) => b.updated_at.localeCompare(a.updated_at)) })),
   })).sort((a, b) => { const x = levelRank(a.level), y = levelRank(b.level); return x[0] - y[0] || x[1] - y[1] || a.level.localeCompare(b.level); });
 }
+
+export const normLevel = (l: string) => l.trim().replace(/\s+/g, ' ');
+export const normYear = (y: string) => y.trim().replace(/\s+/g, ' ');
+/** Distinct levels in teaching order and years newest-first (unknown last). */
+export function shelfAxes(rows: ExamRow[]) {
+  const levels = [...new Set(rows.map((r) => normLevel(r.level)))].sort((a, b) => { const x = levelRank(a), y = levelRank(b); return x[0] - y[0] || x[1] - y[1] || a.localeCompare(b); });
+  const years = [...new Set(rows.map((r) => normYear(r.school_year)))].sort((a, b) => yearRank(b) - yearRank(a) || a.localeCompare(b));
+  return { levels, years };
+}
