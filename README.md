@@ -17,3 +17,9 @@ npm run dev
 - `src/lib/figures/registry.tsx` — شكل هندسي جديد = عنصر واحد (دالة رسم + قيم افتراضية).
 - `src/components/` — المحرر والمعاينة.
 - الخطوات التالية المقترحة: تصدير Word (`/api/export/docx`)، حفظ الاختبارات (قاعدة بيانات)، حسابات المستخدمين، قوالب تصميم متعددة.
+
+## قاعدة البيانات (Supabase)
+1. أنشئ مشروعًا في supabase.com ثم افتح SQL Editor وشغّل `supabase/schema.sql` (جدول `exams` مع سياسات RLS: كل مستخدم يرى اختباراته فقط).
+2. Project Settings > API: انسخ `Project URL` و`anon public key` إلى `NEXT_PUBLIC_SUPABASE_URL` و`NEXT_PUBLIC_SUPABASE_ANON_KEY` (محليًا في `.env.local` وعلى Vercel في Environment Variables).
+3. Authentication > URL Configuration: ضع رابط Vercel في `Site URL` وأضف `http://localhost:3000` و`https://YOUR-APP.vercel.app` إلى `Redirect URLs`.
+4. الدخول برابط يصل إلى البريد (Email OTP). البريد الافتراضي من Supabase محدود العدد في الساعة؛ للإنتاج اضبط SMTP خاصًا بك.
