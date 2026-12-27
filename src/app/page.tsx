@@ -1,11 +1,13 @@
 'use client';
+import Link from 'next/link';
 import { useEffect, useRef, useState } from 'react';
 import { emptyExam, type Exam } from '@/lib/schema';
 import { ExamEditor } from '@/components/ExamEditor';
 import { Canvas } from '@/components/Canvas';
+import { AccountCard } from '@/components/AccountCard';
 import { FONTS } from '@/lib/fonts';
-import { Library, type Current } from '@/components/Library';
 import { useAuth } from '@/lib/useAuth';
+import { useExamStorage } from '@/lib/useExamStorage';
 import { supabase } from '@/lib/supabase';
 
 const LABELS: Record<string, string> = { claude: 'Claude', gemini: 'Gemini', openai: 'ChatGPT' };
@@ -25,12 +27,21 @@ export default function Home() {
   const [provider, setProvider] = useState('');
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
-  const [current, setCurrent] = useState<Current>({ name: '' });
   const auth = useAuth();
+  const st = useExamStorage(auth, exam, setExam);
   const file = useRef<HTMLInputElement>(null);
   const needLogin = auth.enabled && !auth.session;   // AI extraction costs money: signed-in users only
 
   useEffect(() => { fetch('/api/extract').then((r) => r.json()).then((d) => { setProviders(d.providers); setProvider(d.providers[0] ?? ''); }); }, []);
+
+  // opened from the exam bank: /?id=<uuid>
+  const opened = useRef(false);
+  useEffect(() => {
+    if (opened.current || !auth.ready || !auth.session) return;
+    const id = new URLSearchParams(window.location.search).get('id');
+    if (!id) return;
+    opened.current = true; st.openById(id); window.history.replaceState(null, '', '/');
+  }, [auth.ready, auth.session]); // eslint-disable-line react-hooks/exhaustive-deps
 
   async function upload(files: File[]) {
     setBusy(true); setError('');
@@ -39,7 +50,7 @@ export default function Home() {
       const res = await fetch('/api/extract', { method: 'POST', headers: { 'Content-Type': 'application/json', ...(token ? { Authorization: `Bearer ${token}` } : {}) }, body: JSON.stringify({ images: await Promise.all(files.map((f) => compress(f, files.length > 2 ? 1300 : 1700))), provider }) });
       const d = await res.json();
       if (!res.ok) throw new Error(d.error);
-      setExam(d.exam); setCurrent({ name: '' });
+      setExam(d.exam); st.detach();
     } catch (e) { setError(e instanceof Error ? e.message : 'فشل الاستخراج'); }
     setBusy(false);
   }
@@ -48,7 +59,8 @@ export default function Home() {
     <main className="app">
       <aside className="side">
         <h1>منشئ الاختبارات</h1>
-        <Library auth={auth} exam={exam} setExam={setExam} current={current} setCurrent={setCurrent} />
+        <nav className="nav"><Link href="/" className="on">المحرر</Link><Link href="/bank">بنك الاختبارات</Link></nav>
+        <AccountCard auth={auth} title={exam.title} current={st.current} setCurrent={st.setCurrent} onNew={st.reset} />
         <div className="card">
           <div className="row">
             <select value={provider} onChange={(e) => setProvider(e.target.value)} disabled={!providers.length}>
@@ -69,7 +81,13 @@ export default function Home() {
           <button aria-label="تصغير الخط" onClick={() => setExam({ ...exam, fontSize: Math.max(10, exam.fontSize - 1) })}>A−</button>
           <span className="fsz">{exam.fontSize}pt</span>
           <button aria-label="تكبير الخط" onClick={() => setExam({ ...exam, fontSize: Math.min(24, exam.fontSize + 1) })}>A+</button>
-          <button className="primary" style={{ marginInlineStart: 'auto' }} onClick={() => window.print()}>طباعة / حفظ PDF</button>
+          <div className="actions">
+            {auth.enabled && <>
+              <small className="sstat">{st.status}</small>
+              {st.current.id && <button onClick={() => st.save(true)} disabled={!auth.session}>حفظ كنسخة</button>}
+              <button className="primary" disabled={!auth.session} title={auth.session ? '' : 'سجّل الدخول للحفظ'} onClick={() => st.save()}>حفظ</button></>}
+            <button className="primary" onClick={() => window.print()}>طباعة / حفظ PDF</button>
+          </div>
         </div>
         <Canvas exam={exam} setExam={setExam} />
       </section>

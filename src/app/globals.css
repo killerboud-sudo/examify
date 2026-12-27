@@ -163,3 +163,17 @@ body.dragging,body.dragging *{cursor:grabbing!important;user-select:none!importa
 
 /* ---- v8: library ---- */
 .link.cur{font-weight:700;color:var(--blue)}.link small{color:#64748b}
+
+/* ---- v9: nav, actions, exam bank ---- */
+.nav{display:flex;gap:6px;margin:0 0 10px}.nav a{padding:3px 12px;border-radius:999px;background:#eef2f7;color:var(--ink);text-decoration:none}.nav a.on{background:var(--blue);color:#fff}
+.actions{margin-inline-start:auto;display:flex;gap:6px;align-items:center}.sstat{color:#64748b}
+.bankpage{max-width:1000px;margin:0 auto;padding:16px}
+.bankhead{display:flex;align-items:center;gap:16px;flex-wrap:wrap;margin-bottom:12px}.bankhead h1{margin:0;color:var(--blue)}.bankhead .row{margin-inline-start:auto}
+.loginbox{max-width:380px}
+.lvl{margin:18px 0}.lvl h2{margin:0 0 6px;padding:4px 12px;background:var(--blue);color:#fff;border-radius:8px;font-size:18px}.lvl h2 small{opacity:.8;margin-inline-start:8px}
+.lvl h3{margin:12px 0 6px;font-size:15px;color:var(--blue)}
+.cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:10px}
+.xcard{background:#fff;border:1px solid var(--line);border-radius:12px;padding:10px 12px;display:grid;gap:6px}
+.xname{font-weight:700;color:var(--ink);text-decoration:none}.xcard small{color:#64748b}
+.btn{display:inline-block;border:1px solid var(--line);border-radius:6px;padding:4px 10px;text-decoration:none;color:var(--ink);background:#fff}
+@media print{.nav{display:none}}

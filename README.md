@@ -23,3 +23,9 @@ npm run dev
 2. Project Settings > API: انسخ `Project URL` و`anon public key` إلى `NEXT_PUBLIC_SUPABASE_URL` و`NEXT_PUBLIC_SUPABASE_ANON_KEY` (محليًا في `.env.local` وعلى Vercel في Environment Variables).
 3. Authentication > URL Configuration: ضع رابط Vercel في `Site URL` وأضف `http://localhost:3000` و`https://YOUR-APP.vercel.app` إلى `Redirect URLs`.
 4. الدخول برابط يصل إلى البريد (Email OTP). البريد الافتراضي من Supabase محدود العدد في الساعة؛ للإنتاج اضبط SMTP خاصًا بك.
+
+### الدخول بدون بريد في كل مرة
+- بعد أول دخول يتذكّر المتصفح الجلسة، فلا يلزم دخول جديد في كل مرة.
+- «دخول» بكلمة مرور: من «إنشاء حساب» مرة واحدة. في Supabase > Authentication > Providers > Email يمكنك إيقاف «Confirm email» إن لم تُرد رسالة تأكيد.
+- «الدخول عبر Google» (اختياري): فعّل Google في Authentication > Providers وضع Client ID/Secret من Google Cloud.
+- بعد تحديث جدول الاختبارات شغّل `supabase/schema.sql` مرة أخرى (يضيف عمودي المستوى والعام الدراسي).
