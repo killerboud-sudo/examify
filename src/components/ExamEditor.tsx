@@ -4,7 +4,7 @@ import { TEMPLATES } from '@/lib/templates';
 import type { FieldKey } from './ExamPreview';
 
 const move = <T,>(a: T[], i: number, d: number) => { const j = i + d; if (j < 0 || j >= a.length) return a; const c = [...a]; [c[i], c[j]] = [c[j], c[i]]; return c; };
-const FIELDS: [FieldKey, string][] = [['title', 'العنوان'], ['subtitle', 'العنوان الفرعي'], ['footerRight', 'التذييل (يمين)'], ['footerLeft', 'التذييل (يسار)']];
+const FIELDS: [FieldKey, string][] = [['title', 'العنوان'], ['subtitle', 'العنوان الفرعي'], ['footerRight', 'التذييل (يمين)'], ['footerLeft', 'التذييل (يسار)'], ['republic', 'الجمهورية (أسود عصري)'], ['ministry', 'الوزارة (أسود عصري)']];
 const scrollTo = (key: string) => document.querySelector(`[data-tgt="${key}"]`)?.scrollIntoView({ behavior: 'smooth', block: 'center' });
 
 /** Side panel = structure only. All content editing happens on the page itself. */
@@ -27,7 +27,7 @@ export function ExamEditor({ exam, onChange }: { exam: Exam; onChange: (e: Exam)
 
       <h3>العنوان والتذييل</h3>
       <ul className="checks">
-        {FIELDS.map(([f, l]) => <li key={f}><label className="chk"><input type="checkbox" checked={!exam.hidden.includes(f)} onChange={(e) => setField(f, e.target.checked)} /> {l}</label></li>)}
+        {FIELDS.filter(([f]) => (f !== 'republic' && f !== 'ministry') || exam.templateId === 'black').map(([f, l]) => <li key={f}><label className="chk"><input type="checkbox" checked={!exam.hidden.includes(f)} onChange={(e) => setField(f, e.target.checked)} /> {l}</label></li>)}
       </ul>
 
       <h3>التمارين</h3>

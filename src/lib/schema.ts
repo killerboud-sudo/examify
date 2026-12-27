@@ -34,13 +34,13 @@ export const PageBreakBlock = z.object({ type: z.literal('pagebreak') });
 export type Style = { font?: string; size?: number; bold?: boolean };
 export type Block = (z.infer<typeof AIBlock> | z.infer<typeof ImageBlock> | z.infer<typeof PageBreakBlock>) & { style?: Style };
 
-export type HeaderKey = 'school' | 'directorate' | 'level' | 'duration' | 'day' | 'calculator' | 'custom';
+export type HeaderKey = 'school' | 'directorate' | 'level' | 'duration' | 'day' | 'year' | 'calculator' | 'custom';
 export type HeaderItem = { id: string; key: HeaderKey; label: string; value: string; visible: boolean; style?: Style };
 const HEADER_DEFAULTS: [Exclude<HeaderKey, 'custom' | 'calculator'>, string][] = [
-  ['school', 'متوسطة'], ['directorate', 'مديرية التربية لولاية'], ['level', 'المستوى'], ['duration', 'المدة'], ['day', 'يوم'],
+  ['school', 'متوسطة'], ['directorate', 'مديرية التربية لولاية'], ['level', 'المستوى'], ['duration', 'المدة'], ['day', 'يوم'], ['year', 'السنة الدراسية'],
 ];
 export const headerItems = (h?: z.infer<typeof ExamAI>['header']): HeaderItem[] => [
-  ...HEADER_DEFAULTS.map(([key, label]) => ({ id: key, key, label, value: h?.[key] ?? '', visible: true })),
+  ...HEADER_DEFAULTS.map(([key, label]) => ({ id: key, key, label, value: h?.[key] ?? '', visible: key === 'year' ? !!h?.year : true })),
   { id: 'calculator', key: 'calculator' as const, label: 'يُسمح استخدام الحاسبة', value: '', visible: !!h?.calculatorAllowed },
 ];
 
@@ -49,6 +49,7 @@ export const ExamAI = z.object({
     school: z.string().describe('School name only (after "متوسطة:")'),
     directorate: z.string().describe('Wilaya only (after "مديرية التربية لولاية:")'),
     level: z.string(), duration: z.string(), day: z.string(),
+    year: z.string().describe('academic year in normal order, e.g. 2026/2027; empty if absent'),
     calculatorAllowed: z.boolean(),
   }),
   title: z.string(), subtitle: z.string(),
@@ -61,15 +62,16 @@ export const ExamAI = z.object({
 });
 
 export type Section = { id: string; title: string; points: number; breakAfter: boolean; style?: Style; blocks: Block[] };
-export type Exam = Omit<z.infer<typeof ExamAI>, 'sections' | 'header'> & { header: HeaderItem[]; hidden: string[]; styles: Record<string, Style>; templateId: string; fontFamily: string; fontSize: number; sections: Section[] };
+export type Exam = Omit<z.infer<typeof ExamAI>, 'sections' | 'header'> & { republic: string; ministry: string; header: HeaderItem[]; hidden: string[]; styles: Record<string, Style>; templateId: string; fontFamily: string; fontSize: number; sections: Section[] };
 
 export const DEFAULT_TEMPLATE = 'navy';
+const REPUBLIC = 'الجمهورية الجزائرية الديمقراطية الشعبية', MINISTRY = 'وزارة التربية الوطنية';
 export const toExam = (ai: z.infer<typeof ExamAI>, templateId = DEFAULT_TEMPLATE): Exam => ({
-  ...ai, header: headerItems(ai.header), styles: {}, hidden: [], templateId, fontFamily: 'amiri', fontSize: 15,
+  ...ai, republic: REPUBLIC, ministry: MINISTRY, header: headerItems(ai.header), styles: {}, hidden: [], templateId, fontFamily: 'amiri', fontSize: 15,
   sections: ai.sections.map((s) => ({ ...s, id: crypto.randomUUID(), breakAfter: false })),
 });
 export const emptyExam = (): Exam => ({
   templateId: DEFAULT_TEMPLATE, fontFamily: 'amiri', fontSize: 15,
-  header: headerItems(), hidden: [], styles: {},
+  republic: REPUBLIC, ministry: MINISTRY, header: headerItems(), hidden: [], styles: {},
   title: 'الفرض المحروس الأول', subtitle: '', sections: [], footerRight: '', footerLeft: 'بالتوفيق',
 });

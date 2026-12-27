@@ -2,4 +2,5 @@
 export const TEMPLATES = [
   { id: 'navy', label: 'إطار كحلي (الافتراضي)' },
   { id: 'classic', label: 'أزرق وأسود' },
+  { id: 'black', label: 'أسود عصري' },
 ] as const;

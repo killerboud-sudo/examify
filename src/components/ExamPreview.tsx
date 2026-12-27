@@ -7,7 +7,7 @@ import { sty } from '@/lib/style';
 import { Equation, RichText } from './Tex';
 import { IconCal, IconCalc, IconCap, IconClock, IconMap, IconSchool } from './Icons';
 
-export type FieldKey = 'title' | 'subtitle' | 'footerRight' | 'footerLeft';
+export type FieldKey = 'title' | 'subtitle' | 'footerRight' | 'footerLeft' | 'republic' | 'ministry';
 export type Target = { k: 'block'; si: number; bi: number } | { k: 'section'; si: number } | { k: 'hitem'; id: string } | { k: 'field'; f: FieldKey };
 export type AddKind = 'text' | 'equation' | 'table' | 'image' | 'figure' | 'pagebreak';
 /** Interactive layer. When absent, the preview is a plain page (print / export). */
@@ -86,22 +86,30 @@ function Blocks({ blocks, si, off, navy, ctx }: { blocks: Block[]; si: number; o
   return <>{out}</>;
 }
 
-const ICON = { school: IconSchool, directorate: IconMap, duration: IconClock, calculator: IconCalc, level: IconCap, day: IconCal } as const;
+const ICON = { school: IconSchool, directorate: IconMap, duration: IconClock, calculator: IconCalc, level: IconCap, day: IconCal, year: IconCal } as const;
 function Header({ exam, ctx }: { exam: Exam; ctx?: Ctx }) {
   const shown = (f: FieldKey) => !exam.hidden.includes(f);
   const pick = (keys: string[]) => exam.header.filter((i) => i.visible && keys.includes(i.key));
   const item = (it: HeaderItem) => {
     const Ic = it.key === 'custom' ? null : ICON[it.key];
     return (<Ed key={it.id} ctx={ctx} tgt={{ k: 'hitem', id: it.id }} label="ترويسة" inline className="hrow">
-      <span className="hi" style={sty(it.style)}>{Ic && <Ic />}{it.key === 'calculator' ? it.label : `${it.label}: ${it.value}`}</span></Ed>);
+      <span className="hi" style={sty(it.style)}>{Ic && <Ic />}{it.key === 'calculator' ? it.label : <><span className="hl">{it.label}:</span> {it.value}</>}</span></Ed>);
   };
   const field = (f: FieldKey, cls: string, tag: 'h1' | 'div' = 'div') => {
     const el = createElement(tag, { className: cls, style: sty(exam.styles[f]) }, exam[f] || (ctx ? '…' : ''));
     return <Ed ctx={ctx} tgt={{ k: 'field', f }} label={f === 'title' ? 'العنوان' : 'نص'}>{el}</Ed>;
   };
+  if (exam.templateId === 'black') {
+    return (
+      <header className="bh">
+        <div className="bh-rep">{shown('republic') && field('republic', 'bh-r')}{shown('ministry') && <div className="bh-min">{field('ministry', 'bh-m')}</div>}</div>
+        <div className="bh-info"><div>{pick(['school', 'directorate', 'level']).map(item)}</div><div>{pick(['year', 'duration', 'day', 'calculator', 'custom']).map(item)}</div></div>
+        {shown('title') && field('title', 'bh-title')}{shown('subtitle') && (exam.subtitle || ctx) && field('subtitle', 'sub')}
+      </header>);
+  }
   if (exam.templateId === 'classic') {
     return (<>
-      <div className="top"><div>{pick(['directorate', 'school', 'level']).map(item)}</div><div>{pick(['duration', 'day', 'calculator', 'custom']).map(item)}</div></div>
+      <div className="top"><div>{pick(['directorate', 'school', 'level']).map(item)}</div><div>{pick(['year', 'duration', 'day', 'calculator', 'custom']).map(item)}</div></div>
       {shown('title') && field('title', 'title')}{shown('subtitle') && (exam.subtitle || ctx) && field('subtitle', 'sub')}
     </>);
   }
@@ -109,14 +117,17 @@ function Header({ exam, ctx }: { exam: Exam; ctx?: Ctx }) {
     <header className="nh">
       <div className="nh-top"><span>{pick(['school']).map(item)}</span><span>{pick(['directorate']).map(item)}</span></div>
       {shown('title') && field('title', 'nh-title', 'h1')}{shown('subtitle') && (exam.subtitle || ctx) && field('subtitle', 'sub')}
-      <div className="nh-info"><div>{pick(['duration', 'calculator']).map(item)}</div><div>{pick(['level', 'day', 'custom']).map(item)}</div></div>
+      <div className="nh-info"><div>{pick(['duration', 'calculator']).map(item)}</div><div>{pick(['level', 'day', 'year', 'custom']).map(item)}</div></div>
     </header>
   );
 }
 
-function Frame({ s, si, navy, ctx }: { s: Section; si: number; navy: boolean; ctx?: Ctx }) {
-  const pts = s.points > 0 ? `${s.points} نقاط` : '';
+function Frame({ s, si, navy, black, ctx }: { s: Section; si: number; navy: boolean; black?: boolean; ctx?: Ctx }) {
+  const pts = s.points > 0 ? `${black && Number.isInteger(s.points) ? String(s.points).padStart(2, '0') : s.points} نقاط` : '';
   const title = <Ed ctx={ctx} tgt={{ k: 'section', si }} label="تمرين" inline tools={ctx && <SecTools ctx={ctx} si={si} />}><span className="stitle" style={sty(s.style)}>{s.title || 'تمرين'}</span></Ed>;
+  if (black) return (
+    <section className="bframe"><div className="bhead"><h2>{title}</h2>{pts && <b className="pts">{pts}</b>}</div>
+      <div className="in" data-si={si}><Blocks blocks={s.blocks} si={si} off={0} navy ctx={ctx} /></div></section>);
   return navy ? (
     <section className="nframe">
       <div className="nhead"><span className="ln" /><i>◆</i><h2>{title}</h2><i>◆</i><span className="ln" />{pts && <b className="pts">{pts}</b>}</div>
@@ -128,11 +139,11 @@ function Frame({ s, si, navy, ctx }: { s: Section; si: number; navy: boolean; ct
 }
 
 export function ExamPreview({ exam, ctx }: { exam: Exam; ctx?: Ctx }) {
-  const navy = exam.templateId !== 'classic';
+  const black = exam.templateId === 'black', navy = exam.templateId !== 'classic';
   return (
-    <div   className={`page tpl-${navy ? 'navy' : 'classic'}`}   dir="rtl" id="exam-preview" style={{ fontFamily: fontStack(exam.fontFamily), fontSize: `${exam.fontSize}pt` }}>
+    <div className={`page tpl-${black ? 'black' : navy ? 'navy' : 'classic'}`} id="exam-preview" style={{ fontFamily: fontStack(exam.fontFamily), fontSize: `${exam.fontSize}pt` }}>
       <Header exam={exam} ctx={ctx} />
-      {exam.sections.map((s, si) => (<div key={s.id}><Frame s={s} si={si} navy={navy} ctx={ctx} />{s.breakAfter && <div className="pagebreak" aria-hidden="true" />}</div>))}
+      {exam.sections.map((s, si) => (<div key={s.id}><Frame s={s} si={si} navy={navy} black={black} ctx={ctx} />{s.breakAfter && <div className="pagebreak" aria-hidden="true" />}</div>))}
       {ctx && <button className="addsec primary" onClick={ctx.addSection}>+ إضافة تمرين</button>}
       {(['footerRight', 'footerLeft'] as FieldKey[]).some((f) => !exam.hidden.includes(f)) && (exam.footerRight || exam.footerLeft || ctx) && <div className="foot">
         {(['footerRight', 'footerLeft'] as FieldKey[]).map((f) => (exam.hidden.includes(f) ? <span key={f} /> :

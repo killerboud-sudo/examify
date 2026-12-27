@@ -31,15 +31,7 @@ button.primary{background:var(--blue);color:#fff;border-color:var(--blue)}button
 .figrow{display:flex;gap:18px;align-items:center}.figrow .txt{flex:1}.figrow .fig{width:46mm;flex:none}
 .foot{display:flex;justify-content:space-between;font-weight:700;color:var(--blue);font-size:15pt;border-top:1.5px solid var(--blue);margin-top:14px;padding-top:6px}
 @page{size:A4;margin:5mm}
-
-@media print{  body{margin: 0 !important;    padding: 0 !important;    display: flex;  justify-content: center; background:#fff}
-              .side,
-              .bar{display:none}
-              .app{display:block}
-              .preview{padding:0;max-height:none;overflow:visible}
-              .page{box-shadow:none;padding:0;width:auto}
-           
-            }
+@media print{body{background:#fff}.side,.bar{display:none}.app{display:block}.preview{padding:0;max-height:none;overflow:visible}.page{box-shadow:none;padding:0;width:auto}}
 @media(max-width:900px){.app{grid-template-columns:1fr}.side,.preview{max-height:none}}
 
 /* ---- outline + edit panel ---- */
@@ -141,3 +133,30 @@ body.dragging,body.dragging *{cursor:grabbing!important;user-select:none!importa
 .dropind small{position:absolute;top:-30px;inset-inline-start:6px;background:#2563eb;color:#fff;border-radius:4px;padding:0 8px;font:12px system-ui,sans-serif}
 .hint{color:#64748b;font-size:13px}
 @media print{.rz,.dropind{display:none!important}}
+
+/* ---- v7: print scale fix ----
+   Chromium mis-places RTL roots when the print scale is not 100% (content shifts off the left/right edge).
+   Print with an LTR root and put the RTL direction on the page itself. */
+@media print{html{direction:ltr}.page{direction:rtl}}
+
+/* ---- template: black (أسود عصري) ---- */
+.tpl-black{--band:#eef1f7;page:black}
+.tpl-black .ic{display:none}.tpl-black .hl{font-weight:700}
+.bh-rep{text-align:center;border-top:6px solid #000;padding-top:6px}
+.bh-r{font-size:21pt;font-weight:700;line-height:1.4}
+.bh-min{display:flex;justify-content:center;align-items:center;gap:12px;font-weight:700;font-size:15pt}
+.bh-min::before,.bh-min::after{content:'✦';font-size:12pt}
+.bh-min>div::before,.bh-min>div::after{content:none}
+.bh-info{display:flex;justify-content:space-between;gap:20px;background:var(--band);padding:8px 14px;margin:6px 0 12px;font-size:14pt}
+.bh-info>div{display:grid;gap:2px;align-content:start}.bh-info .ed-i{display:block}
+.bh-title{margin:0 0 12px;background:#000;color:#fff;text-align:center;font-size:23pt;font-weight:700;padding:10px;box-shadow:inset 0 0 0 4px #000,inset 0 0 0 5.5px #fff}
+.tpl-black .sub{margin:-4px 0 10px;color:#000}
+.bframe{margin:14px 0 8px}
+.bhead{display:flex;align-items:center;justify-content:space-between;background:var(--band);border-top:1px solid #000;border-bottom:3px solid #000;border-right:7px solid #000;padding:2px 14px;margin-bottom:6px}
+.bhead h2{margin:0;font-size:20pt}.bhead .pts{background:#000;color:#fff;padding:0 14px;font-size:15pt}
+.tpl-black .num{border-radius:2px;background:#000;width:auto;min-width:1.5em;height:1.25em;font-size:12pt;padding:0 5px}
+.tpl-black .qi{gap:10px}
+.tpl-black .foot{border-top:2px solid #000;color:#000;align-items:center}
+.tpl-black .foot>span:last-child,.tpl-black .foot>.ed:last-child span{background:#000;color:#fff;padding:2px 14px}
+.tpl-black .tbl th{background:var(--band)}
+@page black{size:A4;margin:5mm 5mm 12mm;@bottom-center{content:"— الصفحة " counter(page) " من " counter(pages) " —";font:700 11pt serif}}
