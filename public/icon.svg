@@ -1,0 +1,25 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
+  <!-- Full-bleed navy ink background -->
+  <rect width="512" height="512" rx="96" fill="#1b3668"/>
+  <!-- Subtle diagonal sketch hatch -->
+  <defs>
+    <pattern id="grid" width="24" height="24" patternUnits="userSpaceOnUse">
+      <path d="M 24 0 L 0 0 0 24" fill="none" stroke="#4a7db2" stroke-width="1" stroke-opacity="0.22"/>
+    </pattern>
+  </defs>
+  <!-- Cream exam sheet card -->
+  <rect x="116" y="76" width="280" height="360" rx="26" fill="#fcfaf4" stroke="#e8c98b" stroke-width="8"/>
+  <rect x="116" y="76" width="280" height="360" rx="26" fill="url(#grid)"/>
+  <!-- Header bar inside exam page -->
+  <rect x="160" y="122" width="192" height="28" rx="14" fill="#1b3668"/>
+  <!-- Lines mimicking Arabic exam questions -->
+  <rect x="176" y="182" width="160" height="14" rx="7" fill="#3b4b75" opacity="0.8"/>
+  <rect x="216" y="214" width="120" height="12" rx="6" fill="#3b4b75" opacity="0.55"/>
+  <!-- Geometric right triangle icon -->
+  <polygon points="168,358 290,358 168,262" fill="#e8f1fb" stroke="#1b3668" stroke-width="12" stroke-linejoin="round"/>
+  <!-- Right angle mark -->
+  <path d="M 168 334 L 192 334 L 192 358" fill="none" stroke="#1b3668" stroke-width="8"/>
+  <!-- Gold badge with crisp checkmark -->
+  <circle cx="348" cy="348" r="56" fill="#e8c98b" stroke="#1b3668" stroke-width="10"/>
+  <path d="M 322 349 L 341 368 L 376 329" fill="none" stroke="#1b3668" stroke-width="14" stroke-linecap="round" stroke-linejoin="round"/>
+</svg>

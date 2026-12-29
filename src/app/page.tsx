@@ -7,6 +7,7 @@ import { Canvas } from '@/components/Canvas';
 import { LoginForm } from '@/components/LoginForm';
 import { DiagramModal } from '@/components/DiagramModal';
 import { ConfirmDialog } from '@/components/ConfirmDialog';
+import { PWAInstallButton } from '@/components/PWAInstallButton';
 import { FONTS } from '@/lib/fonts';
 import { TEMPLATES } from '@/lib/templates';
 import { useAuth } from '@/lib/useAuth';
@@ -169,6 +170,7 @@ export default function Home() {
               حفظ
             </button>
           )}
+          <PWAInstallButton />
           <button type="button" className="sketch-pill navy header-btn" onClick={() => window.print()}>
             طباعة / حفظ PDF
           </button>

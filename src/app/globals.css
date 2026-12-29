@@ -817,4 +817,10 @@ body:has(.tpl-black){page:black}
 @media print{
   .page,.page *{-webkit-print-color-adjust:exact;print-color-adjust:exact}
   .tpl-teal-geo,.tpl-olive-gold,.tpl-slate-teal,.tpl-navy-exec{border:0!important;box-shadow:none!important}
+  .offline-banner{display:none!important}
 }
+
+/* ---- PWA install button & offline banner ---- */
+.sketch-app .pwa-install-btn{background:#fef3c7;border-color:#d97706;color:#92400e}
+.sketch-app .pwa-install-btn:hover:not(:disabled){background:#fde68a}
+.offline-banner{position:fixed;bottom:14px;left:50%;transform:translateX(-50%);z-index:130;background:#1b3668;color:#fcfaf4;border:1.5px solid #e8c98b;border-radius:999px;padding:6px 16px;font-size:13px;font-weight:700;box-shadow:0 8px 24px rgba(0,0,0,.28);white-space:nowrap;max-width:calc(100vw - 24px);overflow:hidden;text-overflow:ellipsis}
