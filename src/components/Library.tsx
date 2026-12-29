@@ -5,6 +5,7 @@ import { emptyExam } from '@/lib/schema';
 import { deleteExam, listExams, loadExam, saveExam, type ExamRow } from '@/lib/exams';
 import { supabase } from '@/lib/supabase';
 import type { Auth } from '@/lib/useAuth';
+import { ConfirmDialog } from './ConfirmDialog';
 
 export type Current = { id?: string; name: string };
 type Props = { auth: Auth; exam: Exam; setExam: (e: Exam) => void; current: Current; setCurrent: (c: Current) => void };
@@ -15,6 +16,9 @@ export function Library({ auth, exam, setExam, current, setCurrent }: Props) {
   const [status, setStatus] = useState('');
   const [email, setEmail] = useState('');
   const [sent, setSent] = useState(false);
+  const [confirmOut, setConfirmOut] = useState(false);
+  const [toDelete, setToDelete] = useState<ExamRow | null>(null);
+  const [deleting, setDeleting] = useState(false);
   const skip = useRef(false);       // don't autosave the change caused by opening an exam
   const latest = useRef({ exam, current }); latest.current = { exam, current };
   const signedIn = !!auth.session;
@@ -59,7 +63,7 @@ export function Library({ auth, exam, setExam, current, setCurrent }: Props) {
   return (
     <div className="card">
       <div className="row"><small className="grow" dir="ltr">{auth.session!.user.email}</small>
-        <button onClick={() => supabase()!.auth.signOut()}>خروج</button></div>
+        <button onClick={() => setConfirmOut(true)}>خروج</button></div>
       <label>اسم الاختبار<input value={current.name} onChange={(e) => setCurrent({ ...current, name: e.target.value })} placeholder={exam.title} /></label>
       <div className="row">
         <button className="primary" onClick={() => save()}>{current.id ? 'حفظ' : 'حفظ الاختبار'}</button>
@@ -73,12 +77,42 @@ export function Library({ auth, exam, setExam, current, setCurrent }: Props) {
             <button className={`grow link ${r.id === current.id ? 'cur' : ''}`} onClick={async () => {
               try { const x = await loadExam(r.id); skip.current = true; setExam(x.exam); setCurrent({ id: x.id, name: x.name }); setStatus(''); } catch (e) { setStatus(msg(e)); }
             }}>{r.name}<small> · {new Date(r.updated_at).toLocaleDateString('ar-DZ')}</small></button>
-            <button className="danger" aria-label="حذف" onClick={async () => {
-              if (!confirm(`حذف «${r.name}» نهائيًا؟`)) return;
-              try { await deleteExam(r.id); if (r.id === current.id) setCurrent({ name: current.name }); refresh(); } catch (e) { setStatus(msg(e)); }
-            }}>×</button>
+            <button className="danger" aria-label="حذف" onClick={() => setToDelete(r)}>×</button>
           </li>))}
       </ul>}
+      <ConfirmDialog
+        open={confirmOut}
+        title="تسجيل الخروج"
+        message="هل أنت متأكد من تسجيل الخروج من حسابك؟"
+        confirmLabel="تسجيل الخروج"
+        danger
+        onCancel={() => setConfirmOut(false)}
+        onConfirm={() => { setConfirmOut(false); supabase()!.auth.signOut(); }}
+      />
+      <ConfirmDialog
+        open={!!toDelete}
+        title="حذف الاختبار"
+        message={toDelete ? `هل تريد حذف «${toDelete.name}» نهائيًا؟ لا يمكن التراجع عن هذا الإجراء.` : ''}
+        confirmLabel="حذف"
+        danger
+        busy={deleting}
+        onCancel={() => setToDelete(null)}
+        onConfirm={async () => {
+          if (!toDelete) return;
+          setDeleting(true);
+          try {
+            await deleteExam(toDelete.id);
+            if (toDelete.id === current.id) setCurrent({ name: current.name });
+            setToDelete(null);
+            refresh();
+          } catch (e) {
+            setToDelete(null);
+            setStatus(msg(e));
+          } finally {
+            setDeleting(false);
+          }
+        }}
+      />
     </div>);
 }
 const msg = (e: unknown) => (e instanceof Error ? e.message : 'حدث خطأ');

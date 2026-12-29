@@ -9,6 +9,7 @@ import { LoginForm } from '@/components/LoginForm';
 import { Library3D } from '@/components/bank/Library3D';
 import { YearLever } from '@/components/bank/YearLever';
 import { BookReader } from '@/components/bank/BookReader';
+import { ConfirmDialog } from '@/components/ConfirmDialog';
 import './bank.css';
 
 /** بنك الاختبارات: a 3D bookcase. One shelf per level, a lever for the school year, books open into a page-turning reader. */
@@ -19,6 +20,7 @@ export default function Bank() {
   const [year, setYear] = useState<string | null>(null);
   const [pulled, setPulled] = useState<string | null>(null);
   const [open, setOpen] = useState<ExamRow | null>(null);
+  const [confirmOut, setConfirmOut] = useState(false);
   const timer = useRef<ReturnType<typeof setTimeout>>(undefined);
   const signedIn = !!auth.session;
 
@@ -35,7 +37,7 @@ export default function Bank() {
       <header className="lib-top">
         <h1>بنك الاختبارات</h1>
         <nav className="nav"><Link href="/">المحرر</Link><Link href="/bank" className="on">بنك الاختبارات</Link></nav>
-        {signedIn && <div className="who"><small dir="ltr">{auth.session!.user.email}</small><button onClick={() => supabase()!.auth.signOut()}>خروج</button></div>}
+        {signedIn && <div className="who"><small dir="ltr">{auth.session!.user.email}</small><button onClick={() => setConfirmOut(true)}>خروج</button></div>}
       </header>
       {!auth.enabled && <p className="lib-note">قاعدة البيانات غير مفعّلة (أضف متغيرات Supabase).</p>}
       {auth.enabled && auth.ready && !signedIn && <div className="loginbox"><LoginForm /></div>}
@@ -46,6 +48,16 @@ export default function Bank() {
         <YearLever years={years} value={cur} onChange={setYear} />
       </>)}
       {open && <BookReader row={open} onClose={close} onDeleted={() => { close(); refresh(); }} />}
+      <ConfirmDialog
+        open={confirmOut}
+        title="تسجيل الخروج"
+        message="هل أنت متأكد من تسجيل الخروج من حسابك؟"
+        confirmLabel="تسجيل الخروج"
+        danger
+        dark
+        onCancel={() => setConfirmOut(false)}
+        onConfirm={() => { setConfirmOut(false); supabase()!.auth.signOut(); }}
+      />
     </main>
   );
 }

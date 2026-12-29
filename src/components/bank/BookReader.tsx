@@ -6,6 +6,7 @@ import type { Exam } from '@/lib/schema';
 import { ExamPreview } from '../ExamPreview';
 import { paginate, type Slice } from '@/lib/paginate';
 import { bookLook } from './util';
+import { ConfirmDialog } from '../ConfirmDialog';
 
 const PW = 794, PH = 1123;              // an A4 page in CSS px
 const MT = 34, MB = 46;                  // book margins above / below the text
@@ -30,6 +31,8 @@ export function BookReader({ row, onClose, onDeleted }: { row: ExamRow; onClose:
   const pages = slices.length;
   const [f, setF] = useState(0);                       // number of leaves already turned
   const [pw, setPw] = useState(380);
+  const [confirmDel, setConfirmDel] = useState(false);
+  const [deleting, setDeleting] = useState(false);
   const measure = useRef<HTMLDivElement>(null);
   const color = bookLook(row.id).color;
 
@@ -50,7 +53,12 @@ export function BookReader({ row, onClose, onDeleted }: { row: ExamRow; onClose:
   const leaves = 1 + Math.ceil(pages / 2);             // leaf 0 = cover, leaf j>=1 = pages 2j-2 (front) and 2j-1 (back)
   const next = () => setF((v) => Math.min(leaves, v + 1)), prev = () => setF((v) => Math.max(0, v - 1));
   useEffect(() => {
-    const key = (e: KeyboardEvent) => { if (e.key === 'Escape') onClose(); if (e.key === 'ArrowLeft') next(); if (e.key === 'ArrowRight') prev(); };
+    const key = (e: KeyboardEvent) => {
+      if (confirmDel) return;
+      if (e.key === 'Escape') onClose();
+      if (e.key === 'ArrowLeft') next();
+      if (e.key === 'ArrowRight') prev();
+    };
     addEventListener('keydown', key); return () => removeEventListener('keydown', key);
   }); // eslint-disable-line react-hooks/exhaustive-deps
 
@@ -68,7 +76,7 @@ export function BookReader({ row, onClose, onDeleted }: { row: ExamRow; onClose:
       <div className="r-top">
         <h2>{row.name}</h2>
         <Link href={`/?id=${row.id}`} className="go">فتح في المحرر</Link>
-        <button className="del" onClick={async () => { if (confirm(`حذف «${row.name}» نهائيًا؟`)) { try { await deleteExam(row.id); onDeleted(); } catch (e) { setError(e instanceof Error ? e.message : 'تعذّر الحذف'); } } }}>حذف</button>
+        <button className="del" onClick={() => setConfirmDel(true)}>حذف</button>
         <button onClick={onClose}>إغلاق ✕</button>
       </div>
       {error && <p className="err">{error}</p>}
@@ -106,6 +114,29 @@ export function BookReader({ row, onClose, onDeleted }: { row: ExamRow; onClose:
           <button aria-label="السابق" onClick={prev} disabled={f <= 0}>›</button>
         </div>
       </>)}
+      <ConfirmDialog
+        open={confirmDel}
+        title="حذف الاختبار"
+        message={`هل تريد حذف «${row.name}» نهائيًا؟ لا يمكن التراجع عن هذا الإجراء.`}
+        confirmLabel="حذف"
+        danger
+        dark
+        busy={deleting}
+        onCancel={() => setConfirmDel(false)}
+        onConfirm={async () => {
+          setDeleting(true);
+          try {
+            await deleteExam(row.id);
+            setConfirmDel(false);
+            onDeleted();
+          } catch (e) {
+            setConfirmDel(false);
+            setError(e instanceof Error ? e.message : 'تعذّر الحذف');
+          } finally {
+            setDeleting(false);
+          }
+        }}
+      />
     </div>
   );
 }

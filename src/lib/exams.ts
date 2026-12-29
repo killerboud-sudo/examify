@@ -15,8 +15,15 @@ const fail = (e: { message: string }): never => { throw new Error(e.message); };
 const fixBlock = (b: any) => b?.type === 'figure' && 'vertexRight' in b
   ? { type: 'figure', template: 'right-triangle', points: [b.vertexRight, b.vertexBase, b.vertexTop], labels: [b.baseLabel, b.heightLabel, ''] } : b;
 export const migrate = (data: Partial<Exam>): Exam => {
-  const e = { ...emptyExam(), ...data };
-  return { ...e, sections: e.sections.map((s) => ({ ...s, blocks: s.blocks.map(fixBlock) })) };
+  const base = emptyExam();
+  const e = { ...base, ...data };
+  const existingKeys = new Set((e.header ?? []).map((h) => h.key));
+  const missing = base.header.filter((h) => h.key !== 'custom' && !existingKeys.has(h.key)).map((h) => ({ ...h, visible: false }));
+  return {
+    ...e,
+    header: [...(e.header ?? []), ...missing],
+    sections: (e.sections ?? []).map((s) => ({ ...s, blocks: s.blocks.map(fixBlock) })),
+  };
 };
 
 export async function listExams(): Promise<ExamRow[]> {

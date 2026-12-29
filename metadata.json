@@ -1,0 +1,6 @@
+{
+  "name": "منشئ الاختبارات (Examify)",
+  "description": "حوّل صورة الاختبار إلى وثيقة منسقة قابلة للتعديل",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

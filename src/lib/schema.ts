@@ -32,13 +32,29 @@ export const PageBreakBlock = z.object({ type: z.literal('pagebreak') });
 export type Style = { font?: string; size?: number; bold?: boolean };
 export type Block = (z.infer<typeof AIBlock> | z.infer<typeof ImageBlock> | z.infer<typeof PageBreakBlock>) & { style?: Style };
 
-export type HeaderKey = 'school' | 'directorate' | 'level' | 'duration' | 'day' | 'year' | 'calculator' | 'custom';
+export type HeaderKey = 'school' | 'directorate' | 'level' | 'duration' | 'day' | 'year' | 'calculator' | 'studentName' | 'group' | 'regNumber' | 'grade' | 'remark' | 'custom';
 export type HeaderItem = { id: string; key: HeaderKey; label: string; value: string; visible: boolean; style?: Style };
-const HEADER_DEFAULTS: [Exclude<HeaderKey, 'custom' | 'calculator'>, string][] = [
-  ['school', 'متوسطة'], ['directorate', 'مديرية التربية لولاية'], ['level', 'المستوى'], ['duration', 'المدة'], ['day', 'يوم'], ['year', 'السنة الدراسية'],
+export const STUDENT_KEYS = ['studentName', 'group', 'regNumber', 'grade', 'remark'] as const;
+const HEADER_DEFAULTS: [Exclude<HeaderKey, 'custom' | 'calculator'>, string, string?][] = [
+  ['school', 'متوسطة'],
+  ['directorate', 'مديرية التربية لولاية'],
+  ['level', 'المستوى'],
+  ['duration', 'المدة'],
+  ['day', 'يوم'],
+  ['year', 'السنة الدراسية'],
+  ['studentName', 'الاسم واللقب'],
+  ['group', 'الفوج / القسم'],
+  ['regNumber', 'رقم التسجيل'],
+  ['grade', 'العلامة', '.... / 20'],
+  ['remark', 'ملاحظة الأستاذ والتقدير'],
 ];
 export const headerItems = (h?: z.infer<typeof ExamAI>['header']): HeaderItem[] => [
-  ...HEADER_DEFAULTS.map(([key, label]) => ({ id: key, key, label, value: h?.[key] ?? '', visible: key === 'year' ? !!h?.year : true })),
+  ...HEADER_DEFAULTS.map(([key, label, defVal]) => {
+    const isExtra = (STUDENT_KEYS as readonly string[]).includes(key);
+    const val = isExtra ? (defVal ?? '') : (h?.[key as keyof z.infer<typeof ExamAI>['header']] as string | undefined) ?? '';
+    const visible = isExtra ? false : (key === 'year' ? !!h?.year : true);
+    return { id: key, key, label, value: val, visible };
+  }),
   { id: 'calculator', key: 'calculator' as const, label: 'يُسمح استخدام الحاسبة', value: '', visible: !!h?.calculatorAllowed },
 ];
 
