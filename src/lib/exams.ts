@@ -1,5 +1,6 @@
 import { supabase } from './supabase';
 import { emptyExam, type Exam } from './schema';
+import { upgradeFigure } from './figures/meta';
 
 /** Bump when the stored shape changes incompatibly and add a step to migrate(). */
 export const SCHEMA_VERSION = 1;
@@ -10,7 +11,13 @@ const db = () => { const c = supabase(); if (!c) throw new Error('قاعدة ا�
 const fail = (e: { message: string }): never => { throw new Error(e.message); };
 
 /** Old saved exams get new fields from the defaults, so adding features never breaks saved data. */
-export const migrate = (data: Partial<Exam>): Exam => ({ ...emptyExam(), ...data });
+/* eslint-disable @typescript-eslint/no-explicit-any */
+const fixBlock = (b: any) => b?.type === 'figure' && 'vertexRight' in b
+  ? { type: 'figure', template: 'right-triangle', points: [b.vertexRight, b.vertexBase, b.vertexTop], labels: [b.baseLabel, b.heightLabel, ''] } : b;
+export const migrate = (data: Partial<Exam>): Exam => {
+  const e = { ...emptyExam(), ...data };
+  return { ...e, sections: e.sections.map((s) => ({ ...s, blocks: s.blocks.map(fixBlock) })) };
+};
 
 export async function listExams(): Promise<ExamRow[]> {
   const { data, error } = await db().from('exams').select('id,name,updated_at,level,school_year').order('updated_at', { ascending: false }).limit(200);

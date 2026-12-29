@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { FIG_IDS } from './figures/meta';
 
 /**
  * Single source of truth for an exam. AI extraction fills ExamAI; the app adds ids, template, images, page breaks.
@@ -9,12 +10,9 @@ export const TextBlock = z.object({ type: z.literal('text'), text: z.string().de
 export const EquationBlock = z.object({ type: z.literal('equation'), latex: z.string() });
 export const FigureBlock = z.object({
   type: z.literal('figure'),
-  template: z.enum(['right-triangle']),
-  vertexRight: z.string().describe('Letter at the right angle, e.g. R'),
-  vertexBase: z.string().describe('Letter at the end of the horizontal side, e.g. S'),
-  vertexTop: z.string().describe('Letter at the top, e.g. T'),
-  baseLabel: z.string().describe('e.g. "3 cm"'),
-  heightLabel: z.string().describe('e.g. "4 cm"'),
+  template: z.enum(FIG_IDS),
+  labels: z.array(z.string()).describe('point/vertex letters, in the order given by the figure guide'),
+  values: z.array(z.string()).describe('measures or names, in the order given by the figure guide; "" when not written'),
 });
 export const TableBlock = z.object({
   type: z.literal('table'),

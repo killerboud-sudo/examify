@@ -4,21 +4,30 @@ import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { deleteExam, loadExam, type ExamRow } from '@/lib/exams';
 import type { Exam } from '@/lib/schema';
 import { ExamPreview } from '../ExamPreview';
+import { paginate, type Slice } from '@/lib/paginate';
 import { bookLook } from './util';
 
-const PW = 794, PH = 1123; // an A4 page in CSS px
+const PW = 794, PH = 1123;              // an A4 page in CSS px
+const MT = 34, MB = 46;                  // book margins above / below the text
+const H = PH - MT - MB;                  // text height available on one book page
 const hv = (e: Exam, k: string) => e.header.find((i) => i.key === k)?.value.trim() ?? '';
 
-/** One A4 slice of the exam (page k), scaled to the face size. */
-function Face({ exam, k, s }: { exam: Exam; k: number; s: number }) {
-  return <div className="pf"><div className="pclip" style={{ transform: `scale(${s})` }}><div style={{ transform: `translateY(${-k * PH}px)` }}><ExamPreview exam={exam} /></div></div></div>;
+/** One page of the book: a slice of the exam that starts and ends on element boundaries, inside paper margins. */
+function Face({ exam, sl, n, total, s }: { exam: Exam; sl: Slice; n: number; total: number; s: number }) {
+  return (
+    <div className="pf"><div className="pclip" style={{ transform: `scale(${s})` }}>
+      <div className="pcut" style={{ top: MT, height: sl.h }}><div style={{ transform: `translateY(${-sl.y0}px)` }}><ExamPreview exam={exam} /></div></div>
+      <div className="pnum" style={{ top: PH - MB + 14 }}>{n} / {total}</div>
+    </div></div>
+  );
 }
 
 /** Opens as a closed book (cover) and turns leaf by leaf, Arabic style: cover hinged on the right, pages turn left -> right. */
 export function BookReader({ row, onClose, onDeleted }: { row: ExamRow; onClose: () => void; onDeleted: () => void }) {
   const [exam, setExam] = useState<Exam | null>(null);
   const [error, setError] = useState('');
-  const [pages, setPages] = useState(1);
+  const [slices, setSlices] = useState<Slice[]>([{ y0: 0, h: H }]);
+  const pages = slices.length;
   const [f, setF] = useState(0);                       // number of leaves already turned
   const [pw, setPw] = useState(380);
   const measure = useRef<HTMLDivElement>(null);
@@ -31,8 +40,11 @@ export function BookReader({ row, onClose, onDeleted }: { row: ExamRow; onClose:
   }, []);
   useLayoutEffect(() => {
     const el = measure.current; if (!el || !exam) return;
-    const calc = () => setPages(Math.max(1, Math.ceil(el.scrollHeight / PH - 0.02)));
-    calc(); const ro = new ResizeObserver(calc); ro.observe(el); return () => ro.disconnect();
+    let raf = 0;
+    const calc = () => { cancelAnimationFrame(raf); raf = requestAnimationFrame(() => { const pg = el.querySelector<HTMLElement>('.page'); if (pg) setSlices(paginate(pg, H)); }); };
+    calc(); const ro = new ResizeObserver(calc); ro.observe(el);
+    document.fonts?.ready.then(calc);                 // fonts change line heights: measure again once they are loaded
+    return () => { cancelAnimationFrame(raf); ro.disconnect(); };
   }, [exam]);
 
   const leaves = 1 + Math.ceil(pages / 2);             // leaf 0 = cover, leaf j>=1 = pages 2j-2 (front) and 2j-1 (back)
@@ -71,10 +83,10 @@ export function BookReader({ row, onClose, onDeleted }: { row: ExamRow; onClose:
                   const fl = j < f;
                   const front = j === 0
                     ? <div className="cover"><h3>{exam.title || row.name}</h3><div className="rule" /><small>{hv(exam, 'level') || row.level}</small><small>{hv(exam, 'year') || row.school_year}</small></div>
-                    : <Face exam={exam} k={2 * j - 2} s={s} />;
+                    : <Face exam={exam} sl={slices[2 * j - 2]} n={2 * j - 1} total={pages} s={s} />;
                   const back = j === 0
                     ? <div className="inside"><h4>{row.name}</h4><p><b>المستوى:</b> {hv(exam, 'level') || '—'}</p><p><b>العام الدراسي:</b> {hv(exam, 'year') || '—'}</p><p><b>عدد الصفحات:</b> {pages}</p><p><b>آخر تعديل:</b> {new Date(row.updated_at).toLocaleDateString('ar-DZ')}</p><p>اضغط على الصفحة أو الأسهم لتقليبها.</p></div>
-                    : 2 * j - 1 < pages ? <Face exam={exam} k={2 * j - 1} s={s} /> : <div className="inside" />;
+                    : 2 * j - 1 < pages ? <Face exam={exam} sl={slices[2 * j - 1]} n={2 * j} total={pages} s={s} /> : <div className="inside" />;
                   return (
                     <div key={j} className={`leaf ${fl ? 'fl' : ''}`} style={{ zIndex: fl ? j : leaves - j }}>
                       <div className="lf front">{front}<i className="sh" /></div>

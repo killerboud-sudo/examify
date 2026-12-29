@@ -76,7 +76,10 @@
 .r-shadow{position:absolute;left:4%;right:4%;bottom:-26px;height:34px;border-radius:50%;background:radial-gradient(#000c,transparent 70%);filter:blur(6px)}
 .pf{position:absolute;inset:0;transform:scaleX(-1);overflow:hidden;background:#fff}
 .pclip{position:absolute;left:0;top:0;width:794px;height:1123px;overflow:hidden;transform-origin:0 0;background:#fff;direction:rtl}
-.pclip .page{width:794px;max-width:none;margin:0;box-shadow:none}
+.pclip .page{width:766px;max-width:none;margin:0 auto;box-shadow:none}
+.pcut{position:absolute;left:0;width:794px;overflow:hidden}
+.pnum{position:absolute;left:0;width:794px;text-align:center;font-size:15px;color:#8a8478;direction:ltr}
+.pclip .pagebreak,.r-measure .pagebreak,.pclip .addsec{display:none}
 .cover{position:absolute;inset:0;transform:scaleX(-1);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;text-align:center;padding:12% 10%;color:#f6e3b4;
   background:linear-gradient(90deg,#0000004a,transparent 10%),radial-gradient(ellipse at 50% 30%,#fff2,transparent 60%),var(--c);box-shadow:inset 0 0 0 10px #0003,inset 0 0 0 12px #e8c98b88}
 .cover h3{margin:0;font-size:calc(var(--pw)*.085);line-height:1.35;text-shadow:0 2px 4px #000a}.cover .rule{width:55%;height:8px;border-block:2px solid #e8c98bcc}.cover small{font-size:calc(var(--pw)*.045);opacity:.9}
@@ -85,6 +88,10 @@
 .r-zone{position:absolute;top:0;bottom:0;width:50%;background:none;border:0;cursor:pointer;z-index:30}.r-zone.next{left:0;cursor:w-resize}.r-zone.prev{right:0;cursor:e-resize}
 .r-bar{position:absolute;bottom:18px;left:50%;transform:translateX(-50%);display:flex;gap:10px;align-items:center;padding:6px 10px;border:1px solid #ffffff2a;border-radius:99px;background:#0b0907cc;color:#f6e3b4;z-index:3}
 .r-bar button{border:0;background:#ffffff14;color:#f6e3b4;width:36px;height:34px;border-radius:99px;font-size:18px;cursor:pointer}.r-bar button:disabled{opacity:.3;cursor:default}.r-bar span{min-width:150px;text-align:center;font-size:14px}
-.r-measure{position:absolute;left:-9999px;top:0;width:794px;visibility:hidden;pointer-events:none}.r-measure .page{width:794px;max-width:none;margin:0}
+.r-measure{position:fixed;left:0;top:0;width:766px;visibility:hidden;pointer-events:none;z-index:-1}.r-measure .page{width:766px;max-width:none;margin:0}
 @media(prefers-reduced-motion:reduce){.leaf,.r-shift,.book{transition-duration:.01ms!important}.r-stage{animation:none}}
 @media(max-width:800px){.case-wrap{padding:6px 84px 60px 8px}.lever{left:6px;width:66px}.shelf{height:270px}}
+
+/* exam pages inside the book: black text on paper (the library's cream text color must not leak in).
+   Elements with their own dark background (titles, badges, bars) already set white explicitly. */
+.pf,.pclip,.r-measure{color:#111827}

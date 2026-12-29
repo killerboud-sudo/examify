@@ -140,7 +140,7 @@ body.dragging,body.dragging *{cursor:grabbing!important;user-select:none!importa
 @media print{html{direction:ltr}.page{direction:rtl}}
 
 /* ---- template: black (أسود عصري) ---- */
-.tpl-black{--band:#eef1f7;page:black}
+.tpl-black{--band:#eef1f7}
 .tpl-black .ic{display:none}.tpl-black .hl{font-weight:700}
 .bh-rep{text-align:center;border-top:6px solid #000;padding-top:6px}
 .bh-r{font-size:21pt;font-weight:700;line-height:1.4}
@@ -177,3 +177,27 @@ body.dragging,body.dragging *{cursor:grabbing!important;user-select:none!importa
 .xname{font-weight:700;color:var(--ink);text-decoration:none}.xcard small{color:#64748b}
 .btn{display:inline-block;border:1px solid var(--line);border-radius:6px;padding:4px 10px;text-decoration:none;color:var(--ink);background:#fff}
 @media print{.nav{display:none}}
+
+/* ---- v10: figure picker ---- */
+.figgrid-wrap{max-height:230px;overflow:auto;display:grid;gap:4px;border:1px solid var(--line);border-radius:8px;padding:6px;background:#f8fafc}
+.figgrid{display:grid;grid-template-columns:repeat(4,1fr);gap:5px}
+.figgrid button{display:grid;gap:2px;padding:4px 2px;border:1px solid var(--line);border-radius:8px;background:#fff;cursor:pointer;text-align:center}
+.figgrid button.on{border-color:var(--blue);box-shadow:0 0 0 2px #1F4E9C44;background:var(--soft)}
+.figgrid .thumb svg{width:100%;height:50px}.figgrid small{font-size:11px;line-height:1.2;color:#334155}
+
+/* ---- v10: figures ---- */
+.figwide{width:100%;max-width:150mm;margin:6px auto}.figwide svg{max-height:34mm}
+.figgrid .thumb{display:block}.figgrid .thumb svg{width:100%;height:56px}
+
+/* ---- v11: no blank trailing page when printing ----
+   1) a named page (black template) on .page made every following sibling start a new page: name the page on <body> instead.
+   2) min-height:100vh boxes can overflow the page by a fraction of a pixel -> a blank page; drop them in print.
+   3) invisible siblings of the exam (file input, empty wrappers, framework portals) must not create boxes after it. */
+body:has(.tpl-black){page:black}
+@media print{
+  html,body{height:auto!important;min-height:0!important}
+  .app,.preview,.canvas{min-height:0!important;height:auto!important;overflow:visible!important}
+  .canvas>:not(.page){display:none!important}
+  next-route-announcer,nextjs-portal{display:none!important}
+  .page{margin:0!important}
+}

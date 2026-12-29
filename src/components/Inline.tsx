@@ -2,6 +2,8 @@
 import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react';
 import type { Block, HeaderItem, Section, Style } from '@/lib/schema';
 import { FONTS } from '@/lib/fonts';
+import { renderFigure } from '@/lib/figures/registry';
+import { FIG_GROUPS, FIG_LIST, FIG_META, retemplate } from '@/lib/figures/meta';
 import { RichText } from './Tex';
 
 /** Small window anchored to the clicked element; follows it on scroll, closes on Esc / outside click. */
@@ -101,10 +103,22 @@ export function ImagePop({ b, onChange, onClose }: { b: ImageBlock; onChange: (b
 }
 
 type FigureBlock = Extract<Block, { type: 'figure' }>;
-const FIG_FIELDS: [keyof FigureBlock & string, string][] = [['vertexTop', 'الرأس العلوي'], ['vertexRight', 'رأس الزاوية القائمة'], ['vertexBase', 'رأس القاعدة'], ['heightLabel', 'طول الارتفاع'], ['baseLabel', 'طول القاعدة']];
+/** Pick a figure from thumbnails, then fill its point letters and measures. */
 export function FigurePop({ b, onChange, onClose }: { b: FigureBlock; onChange: (b: FigureBlock) => void; onClose: () => void }) {
+  const m = FIG_META[b.template];
+  const set = (key: 'labels' | 'values', i: number, v: string) => onChange({ ...b, [key]: m[key].map(([, d], k) => (k === i ? v : b[key][k] ?? d)) });
+  const field = (key: 'labels' | 'values') => m[key].map(([n, d], i) => <label key={i}>{n}<input dir="auto" value={b[key][i] ?? d} onChange={(e) => set(key, i, e.target.value)} /></label>);
   return (<>
-    <div className="grid2">{FIG_FIELDS.map(([k, l]) => <label key={k}>{l}<input dir="ltr" value={String(b[k as keyof FigureBlock])} onChange={(e) => onChange({ ...b, [k]: e.target.value })} /></label>)}</div>
+    <div className="figgrid-wrap">
+      {FIG_GROUPS.map((g) => (<div key={g}><small className="hint">{g}</small>
+        <div className="figgrid">
+          {FIG_LIST.filter((x) => x.group === g).map((x) => (
+            <button key={x.id} className={x.id === b.template ? 'on' : ''} title={x.name} onClick={() => onChange(retemplate(b, x.id))}>
+              <span className="thumb">{renderFigure({ template: x.id, labels: x.labels.map((l) => l[1]), values: x.values.map((v) => v[1]) })}</span><small>{x.name}</small></button>))}
+        </div></div>))}
+    </div>
+    {m.labels.length > 0 && <><small className="hint">أسماء النقاط</small><div className="grid2">{field('labels')}</div></>}
+    {m.values.length > 0 && <><small className="hint">القياسات (اتركها فارغة لإخفائها)</small><div className="grid2">{field('values')}</div></>}
     <div className="row"><button className="primary" onClick={onClose}>تم</button></div>
   </>);
 }

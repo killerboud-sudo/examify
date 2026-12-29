@@ -1,7 +1,8 @@
 import type { CSSProperties, MouseEvent, PointerEvent, ReactNode } from 'react';
 import { createElement } from 'react';
 import type { Exam, Block, Section, HeaderItem } from '@/lib/schema';
-import { FIGURES } from '@/lib/figures/registry';
+import { renderFigure } from '@/lib/figures/registry';
+import { FIG_META, figWidth } from '@/lib/figures/meta';
 import { fontStack } from '@/lib/fonts';
 import { sty } from '@/lib/style';
 import { Equation, RichText } from './Tex';
@@ -59,9 +60,10 @@ function Blocks({ blocks, si, off, navy, ctx }: { blocks: Block[]; si: number; o
     const tools = ctx && <BlockTools ctx={ctx} si={si} bi={bi} />;
     if (ctx) out.push(<AddRow key={`a${bi}`} ctx={ctx} si={si} at={bi} />);
     if (b.type === 'figure') {
+      if (FIG_META[b.template]?.wide) { out.push(<Ed key={bi} ctx={ctx} tgt={tgt} label="شكل" tools={tools} className="figwide">{renderFigure(b)}</Ed>); continue; }
       out.push(<div className="figrow" key={bi}>
         <div className="txt"><Blocks blocks={blocks.slice(i + 1)} si={si} off={bi + 1} navy={navy} ctx={ctx} /></div>
-        <Ed ctx={ctx} tgt={tgt} label="شكل" tools={tools} className="fig">{FIGURES[b.template].render(b)}</Ed></div>);
+        <Ed ctx={ctx} tgt={tgt} label="شكل" tools={tools} className="fig" style={{ width: `${figWidth(b.template)}mm` }}>{renderFigure(b)}</Ed></div>);
       stopped = true; break; // the rest of the exercise sits beside the figure
     }
     if (b.type === 'text') {

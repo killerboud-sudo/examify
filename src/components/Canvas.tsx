@@ -1,7 +1,7 @@
 'use client';
 import { useCallback, useEffect, useRef, useState, type PointerEvent as RPointerEvent } from 'react';
 import type { Block, Exam, Section } from '@/lib/schema';
-import { FIGURES } from '@/lib/figures/registry';
+import { newFigure } from '@/lib/figures/meta';
 import { compressImage } from '@/lib/image';
 import { newTable } from '@/lib/table';
 import { ExamPreview, tkey, type AddKind, type Ctx, type Target } from './ExamPreview';
@@ -135,9 +135,9 @@ export function Canvas({ exam, setExam }: { exam: Exam; setExam: (e: Exam) => vo
       const nb: Block = kind === 'text' ? { type: 'text', text: '', bold: false }
         : kind === 'equation' ? { type: 'equation', latex: '' }
         : kind === 'table' ? { type: 'table', rows: newTable(), widths: [], bordered: true }
-        : kind === 'figure' ? { type: 'figure', ...FIGURES['right-triangle'].defaults }
+        : kind === 'figure' ? newFigure('triangle')
         : { type: 'pagebreak' };
-      if (kind === 'text' || kind === 'equation') pending.current = { si, bi: at, fresh: true };
+      if (kind === 'text' || kind === 'equation' || kind === 'figure') pending.current = { si, bi: at, fresh: true };
       putBlock(si, at, nb);
     },
   };
@@ -168,7 +168,7 @@ export function Canvas({ exam, setExam }: { exam: Exam; setExam: (e: Exam) => vo
         putBlock(at.si, at.at, { type: 'image', src: await compressImage(f), width: 35, align: 'left', wrap: true });
       }} />
       {pop && t && (
-        <Popover el={pop.el} onClose={close} wide={blk?.type === 'table'}>
+        <Popover el={pop.el} onClose={close} wide={blk?.type === 'table' || blk?.type === 'figure'}>
           {t.k === 'block' && blk?.type === 'text' && <TextPop b={blk} onChange={(b) => setBlock(t.si, t.bi, b)} onClose={close} onMath={(caret) => { setMath({ kind: 'insert', si: t.si, bi: t.bi, caret }); close(); }} />}
           {t.k === 'block' && blk?.type === 'table' && (<><TableEditor b={blk} onChange={(nb) => setBlock(t.si, t.bi, nb)} /><div className="row"><button className="primary" onClick={close}>تم</button></div></>)}
           {t.k === 'block' && blk?.type === 'image' && <ImagePop b={blk} onChange={(nb) => setBlock(t.si, t.bi, nb)} onClose={close} />}
