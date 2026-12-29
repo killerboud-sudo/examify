@@ -21,9 +21,19 @@ export function usePWAInstall() {
     const ua = window.navigator.userAgent.toLowerCase();
     setIsIOS(/iphone|ipad|ipod/.test(ua));
 
-    // Register lightweight service worker (safe in production & HTTPS preview)
+    // Register lightweight service worker with updateViaCache: 'none' so new sw.js versions auto-update immediately
+    let reg: ServiceWorkerRegistration | undefined;
+    const checkUpdate = () => {
+      if (document.visibilityState === 'visible') reg?.update().catch(() => {});
+    };
     if ('serviceWorker' in navigator && (window.isSecureContext || location.hostname === 'localhost')) {
-      navigator.serviceWorker.register('/sw.js').catch(() => {});
+      navigator.serviceWorker.register('/sw.js', { updateViaCache: 'none' })
+        .then((r) => {
+          reg = r;
+          r.update().catch(() => {});
+        })
+        .catch(() => {});
+      document.addEventListener('visibilitychange', checkUpdate);
     }
 
     const onBeforeInstall = (e: Event) => {
@@ -38,6 +48,7 @@ export function usePWAInstall() {
     window.addEventListener('beforeinstallprompt', onBeforeInstall);
     window.addEventListener('appinstalled', onInstalled);
     return () => {
+      document.removeEventListener('visibilitychange', checkUpdate);
       window.removeEventListener('beforeinstallprompt', onBeforeInstall);
       window.removeEventListener('appinstalled', onInstalled);
     };

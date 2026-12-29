@@ -1,4 +1,5 @@
-const CACHE_NAME = 'examify-shell-v1';
+const SW_VERSION = 'v2';
+const CACHE_NAME = `examify-shell-${SW_VERSION}`;
 const SHELL_ASSETS = [
   '/',
   '/icon.svg',
@@ -18,9 +19,8 @@ self.addEventListener('activate', (event) => {
   event.waitUntil(
     caches.keys().then((keys) =>
       Promise.all(keys.filter((k) => k !== CACHE_NAME).map((k) => caches.delete(k)))
-    )
+    ).then(() => self.clients.claim())
   );
-  self.clients.claim();
 });
 
 self.addEventListener('fetch', (event) => {

@@ -1,6 +1,7 @@
 :root{--blue:#1F4E9C;--ink:#111827;--soft:#EAF1FB;--line:#d5dbe6;--bg:#eef1f6}
 *{box-sizing:border-box}
 body{font-family:var(--f-amiri),serif;margin:0;background:var(--bg);color:var(--ink);font-size:16px}
+html:has(.sketch-app),body:has(.sketch-app),.sketch-app{overscroll-behavior-y:none;overscroll-behavior:none}
 button,input,select,textarea{font:inherit}
 .app{display:grid;grid-template-columns:minmax(340px,430px) 1fr;min-height:100vh}
 .side{padding:16px;overflow:auto;max-height:100vh;background:#fff;border-inline-end:1px solid var(--line)}
@@ -824,3 +825,7 @@ body:has(.tpl-black){page:black}
 .sketch-app .pwa-install-btn{background:#fef3c7;border-color:#d97706;color:#92400e}
 .sketch-app .pwa-install-btn:hover:not(:disabled){background:#fde68a}
 .offline-banner{position:fixed;bottom:14px;left:50%;transform:translateX(-50%);z-index:130;background:#1b3668;color:#fcfaf4;border:1.5px solid #e8c98b;border-radius:999px;padding:6px 16px;font-size:13px;font-weight:700;box-shadow:0 8px 24px rgba(0,0,0,.28);white-space:nowrap;max-width:calc(100vw - 24px);overflow:hidden;text-overflow:ellipsis}
+
+/* ---- Save exam dialog ---- */
+.save-dialog label{display:grid;gap:4px;margin:0;font-size:14px;font-weight:700;color:var(--sk-ink)}
+.save-dialog input,.save-dialog select{width:100%;padding:7px 10px;border:1.5px solid var(--sk-ink);border-radius:10px 6px 12px 8px;background:#fff;color:var(--sk-ink);font-weight:500}

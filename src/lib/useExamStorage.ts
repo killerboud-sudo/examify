@@ -17,6 +17,7 @@ export function useExamStorage(auth: Auth, exam: Exam, setExam: (e: Exam) => voi
 
   const save = useCallback(async (asCopy = false) => {
     const { exam: ex, current: cur } = latest.current;
+    if (ex.sections.length === 0) return;
     setStatus('جارٍ الحفظ…');
     try {
       const name = cur.name || ex.title;
@@ -25,8 +26,31 @@ export function useExamStorage(auth: Auth, exam: Exam, setExam: (e: Exam) => voi
     } catch (e) { setStatus(msg(e)); }
   }, []);
 
+  const saveWithMeta = useCallback(async (meta: { name: string; year: string; level: string; asCopy: boolean }) => {
+    const { exam: ex, current: cur } = latest.current;
+    if (ex.sections.length === 0) return false;
+    const updatedHeader = ex.header.map((h) => {
+      if (h.key === 'level') return { ...h, value: meta.level };
+      if (h.key === 'year') return { ...h, value: meta.year };
+      return h;
+    });
+    const nextExam: Exam = { ...ex, header: updatedHeader };
+    skip.current = true;
+    setExam(nextExam);
+    setStatus('جارٍ الحفظ…');
+    try {
+      const id = await saveExam(nextExam, meta.name, meta.asCopy ? undefined : cur.id);
+      setCurrent({ id, name: meta.name });
+      setStatus('تم الحفظ ✓');
+      return true;
+    } catch (e) {
+      setStatus(msg(e));
+      return false;
+    }
+  }, [setExam]);
+
   useEffect(() => {
-    if (!signedIn || !current.id) return;
+    if (!signedIn || !current.id || exam.sections.length === 0) return;
     if (skip.current) { skip.current = false; return; }
     setStatus('غير محفوظ…');
     const t = setTimeout(() => save(), 2000);
@@ -41,5 +65,5 @@ export function useExamStorage(auth: Auth, exam: Exam, setExam: (e: Exam) => voi
   /** Extracted-from-image exams are new, unsaved exams. */
   const detach = useCallback(() => { setCurrent({ name: '' }); setStatus(''); }, []);
 
-  return { current, setCurrent, status, save, openById, reset, detach };
+  return { current, setCurrent, status, save, saveWithMeta, openById, reset, detach };
 }

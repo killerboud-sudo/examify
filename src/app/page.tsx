@@ -7,6 +7,7 @@ import { Canvas } from '@/components/Canvas';
 import { LoginForm } from '@/components/LoginForm';
 import { DiagramModal } from '@/components/DiagramModal';
 import { ConfirmDialog } from '@/components/ConfirmDialog';
+import { SaveExamModal } from '@/components/SaveExamModal';
 import { PWAInstallButton } from '@/components/PWAInstallButton';
 import { FONTS } from '@/lib/fonts';
 import { TEMPLATES } from '@/lib/templates';
@@ -21,6 +22,8 @@ const LABELS: Record<string, string> = {
   'gemini-helium': 'gemini-helium',
   openai: 'ChatGPT',
 };
+
+const DRAFT_KEY = 'examify:draft:v1';
 
 /** Downscale in the browser: keeps requests under Vercel's ~4.5 MB body limit. */
 async function compress(file: File, max: number): Promise<string> {
@@ -41,11 +44,14 @@ export default function Home() {
   const [lastPhoto, setLastPhoto] = useState<string | null>(null);
   const [confirmOut, setConfirmOut] = useState(false);
   const [confirmNew, setConfirmNew] = useState(false);
+  const [saveModal, setSaveModal] = useState<{ open: boolean; asCopy: boolean }>({ open: false, asCopy: false });
+  const [saving, setSaving] = useState(false);
   const auth = useAuth();
   const st = useExamStorage(auth, exam, setExam);
   const file = useRef<HTMLInputElement>(null);
   const needLogin = auth.enabled && !auth.session;   // AI extraction costs money: signed-in users only
   const heliumEnabled = providers.includes('gemini-helium');
+  const hasExercises = exam.sections.length > 0;
 
   useEffect(() => {
     fetch('/api/extract')
@@ -56,6 +62,79 @@ export default function Home() {
       })
       .catch(() => {});
   }, []);
+
+  // Prevent accidental mobile pull-to-refresh from wiping editor content
+  useEffect(() => {
+    let startY = 0;
+    let canBlock = false;
+    const isScrollableParent = (el: EventTarget | null) => {
+      let cur = el instanceof HTMLElement ? el : null;
+      while (cur && cur !== document.body && cur !== document.documentElement) {
+        const oy = getComputedStyle(cur).overflowY;
+        if ((oy === 'auto' || oy === 'scroll') && cur.scrollHeight > cur.clientHeight && cur.scrollTop > 0) {
+          return true;
+        }
+        cur = cur.parentElement;
+      }
+      return false;
+    };
+    const onStart = (e: TouchEvent) => {
+      if (e.touches.length !== 1) { canBlock = false; return; }
+      startY = e.touches[0].clientY;
+      canBlock = window.scrollY <= 0 && !isScrollableParent(e.target);
+    };
+    const onMove = (e: TouchEvent) => {
+      if (!canBlock || e.touches.length !== 1) return;
+      const dy = e.touches[0].clientY - startY;
+      if (dy > 0 && window.scrollY <= 0 && !isScrollableParent(e.target)) {
+        e.preventDefault();
+      }
+    };
+    document.addEventListener('touchstart', onStart, { passive: true });
+    document.addEventListener('touchmove', onMove, { passive: false });
+    return () => {
+      document.removeEventListener('touchstart', onStart);
+      document.removeEventListener('touchmove', onMove);
+    };
+  }, []);
+
+  // Restore local draft on boot (unless opening a specific exam from /bank via ?id=)
+  const draftLoaded = useRef(false);
+  useEffect(() => {
+    if (draftLoaded.current) return;
+    draftLoaded.current = true;
+    const hasId = new URLSearchParams(window.location.search).has('id');
+    if (hasId) return;
+    try {
+      const raw = localStorage.getItem(DRAFT_KEY);
+      if (!raw) return;
+      const saved = JSON.parse(raw) as Exam;
+      if (saved && Array.isArray(saved.sections) && Array.isArray(saved.header)) {
+        setExam(saved);
+      }
+    } catch { /* ignore invalid/unavailable storage */ }
+  }, []);
+
+  // Auto-save draft locally so accidental reloads never erase work
+  useEffect(() => {
+    if (!draftLoaded.current) return;
+    const hasContent = exam.sections.length > 0 || exam.header.some((h) => h.visible && h.value.trim() && h.key !== 'grade');
+    if (!hasContent) return;
+    try {
+      localStorage.setItem(DRAFT_KEY, JSON.stringify(exam));
+    } catch { /* quota exceeded (e.g. very large embedded images) */ }
+  }, [exam]);
+
+  // Warn before reloading/closing the tab when the exam has content
+  useEffect(() => {
+    if (exam.sections.length === 0) return;
+    const onUnload = (e: BeforeUnloadEvent) => {
+      e.preventDefault();
+      e.returnValue = '';
+    };
+    window.addEventListener('beforeunload', onUnload);
+    return () => window.removeEventListener('beforeunload', onUnload);
+  }, [exam.sections.length]);
 
   // opened from the exam bank: /?id=<uuid>
   const opened = useRef(false);
@@ -153,8 +232,9 @@ export default function Home() {
             <button
               type="button"
               className="sketch-pill header-btn"
-              disabled={!auth.session}
-              onClick={() => st.save(true)}
+              disabled={!auth.session || !hasExercises}
+              title={!auth.session ? 'سجّل الدخول للحفظ' : !hasExercises ? 'أضف تمرينًا واحدًا على الأقل للحفظ' : ''}
+              onClick={() => setSaveModal({ open: true, asCopy: true })}
             >
               حفظ كنسخة
             </button>
@@ -163,9 +243,9 @@ export default function Home() {
             <button
               type="button"
               className="sketch-pill header-btn"
-              disabled={!auth.session}
-              title={auth.session ? '' : 'سجّل الدخول للحفظ'}
-              onClick={() => st.save()}
+              disabled={!auth.session || !hasExercises}
+              title={!auth.session ? 'سجّل الدخول للحفظ' : !hasExercises ? 'أضف تمرينًا واحدًا على الأقل للحفظ' : ''}
+              onClick={() => setSaveModal({ open: true, asCopy: false })}
             >
               حفظ
             </button>
@@ -382,7 +462,28 @@ export default function Home() {
         confirmLabel="ابدأ جديدًا"
         danger
         onCancel={() => setConfirmNew(false)}
-        onConfirm={() => { setConfirmNew(false); st.reset(); }}
+        onConfirm={() => {
+          setConfirmNew(false);
+          try { localStorage.removeItem(DRAFT_KEY); } catch { /* ignore */ }
+          st.reset();
+        }}
+      />
+
+      <SaveExamModal
+        open={saveModal.open}
+        asCopy={saveModal.asCopy}
+        defaultName={st.current.name || exam.title}
+        defaultYear={exam.header.find((h) => h.key === 'year')?.value ?? ''}
+        defaultLevel={exam.header.find((h) => h.key === 'level')?.value ?? ''}
+        hasExercises={hasExercises}
+        busy={saving}
+        onCancel={() => setSaveModal({ open: false, asCopy: false })}
+        onSave={async (meta) => {
+          setSaving(true);
+          const ok = await st.saveWithMeta(meta);
+          setSaving(false);
+          if (ok) setSaveModal({ open: false, asCopy: false });
+        }}
       />
 
       <ConfirmDialog
